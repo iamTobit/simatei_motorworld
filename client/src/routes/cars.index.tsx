@@ -192,10 +192,10 @@ function CarsPage() {
         </div>
       </div>
 
-      {/* Modern Search & Quick Filter Bar */}
+      {/* Clean Search & Quick Make Bar */}
       <div className="mt-6 space-y-3">
         <form
-          className="flex flex-col sm:flex-row gap-2.5 rounded-2xl border border-border/80 bg-card p-2 shadow-xs"
+          className="flex flex-col gap-2.5 rounded-xl border border-[#E5E7EB] bg-white p-2 shadow-xs sm:flex-row"
           onSubmit={(event) => {
             event.preventDefault();
             update({ q: term.trim() || undefined });
@@ -203,15 +203,15 @@ function CarsPage() {
         >
           <div className="relative flex-1">
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400"
               aria-hidden="true"
             />
             <Input
               value={term}
               onChange={(event) => setTerm(event.target.value)}
-              placeholder="Search make, model, year, trim or keyword..."
+              placeholder="Search make, model, year or town..."
               aria-label="Search vehicles"
-              className="h-11 pl-10 pr-9 border-0 bg-transparent shadow-none focus-visible:ring-0 text-sm"
+              className="h-10 border-0 bg-transparent pl-10 pr-9 text-sm shadow-none focus-visible:ring-0"
             />
             {term ? (
               <button
@@ -220,29 +220,29 @@ function CarsPage() {
                   setTerm("");
                   update({ q: undefined });
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#111111]"
                 aria-label="Clear search query"
               >
                 <X className="size-4" />
               </button>
             ) : null}
           </div>
-          <Button type="submit" className="h-11 px-6 font-semibold shadow-xs">
-            Search
+          <Button type="submit" className="h-10 rounded-lg bg-[#DC2626] px-6 font-semibold text-white hover:bg-[#B91C1C]">
+            Search Cars
           </Button>
         </form>
 
         {/* Quick Make Chips */}
         {options.data?.makes && options.data.makes.length > 0 ? (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-            <span className="text-muted-foreground font-medium shrink-0 pr-1">Popular:</span>
+            <span className="shrink-0 pr-1 font-medium text-neutral-500">Makes:</span>
             <button
               type="button"
               onClick={() => update({ make: undefined })}
-              className={`rounded-full px-3 py-1 font-semibold transition-colors shrink-0 ${
+              className={`shrink-0 rounded-full px-3 py-1 font-semibold transition-colors ${
                 !search.make
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "bg-[#111111] text-white"
+                  : "border border-[#E5E7EB] bg-white text-[#111111] hover:border-neutral-300"
               }`}
             >
               All Makes
@@ -252,10 +252,10 @@ function CarsPage() {
                 key={make}
                 type="button"
                 onClick={() => update({ make: search.make === make ? undefined : make })}
-                className={`rounded-full px-3 py-1 font-semibold transition-colors shrink-0 ${
+                className={`shrink-0 rounded-full px-3 py-1 font-semibold transition-colors ${
                   search.make === make
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-[#111111] text-white"
+                    : "border border-[#E5E7EB] bg-white text-[#111111] hover:border-neutral-300"
                 }`}
               >
                 {make}
@@ -265,9 +265,9 @@ function CarsPage() {
         ) : null}
       </div>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[18rem_1fr]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[17rem_1fr]">
         <aside className="hidden lg:block">
-          <div className="sticky top-24 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
+          <div className="sticky top-24 rounded-xl border border-[#E5E7EB] bg-white p-5">
             <div className="flex items-center justify-between pb-3 border-b border-border/60">
               <div className="flex items-center gap-2">
                 <Filter className="size-4 text-primary" aria-hidden="true" />
@@ -426,7 +426,7 @@ function CarsPage() {
             />
           ) : (
             <>
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
                 {list.data.cars.map((car) => (
                   <CarCard key={car.id} car={car} />
                 ))}

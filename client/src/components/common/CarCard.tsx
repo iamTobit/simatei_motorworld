@@ -1,18 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  Cpu,
-  Fuel,
-  Gauge,
-  MapPin,
-  MessageCircle,
-  Settings2,
-} from "lucide-react";
+import { Fuel, Gauge, MapPin, MessageCircle, Settings2 } from "lucide-react";
 import { CarPhoto } from "./CarPhoto";
 import { AvailabilityBadge } from "./StatusBadge";
 import { FavouriteButton } from "./FavouriteButton";
 import {
-  formatConditionLabel,
   formatEngineCc,
   formatMileage,
   formatPrice,
@@ -21,11 +12,20 @@ import {
 } from "@/lib/format";
 import type { Car } from "@/lib/api/types";
 
+function compactConditionTag(condition: string | null | undefined): string {
+  if (!condition) return "Kenyan Used";
+  const lower = condition.trim().toLowerCase();
+  if (lower === "foreign used" || lower === "foreign used / ex-japan") return "Ex-Japan";
+  if (lower === "used" || lower === "kenyan used") return "Kenyan Used";
+  if (lower === "new" || lower === "brand new") return "Brand New";
+  return condition;
+}
+
 export function CarCard({ car }: { car: Car }) {
   const image = primaryImageUrl(car.images);
   const title = `${car.year} ${car.make} ${car.model}`;
   const formattedPrice = formatPrice(car.price, car.currency);
-  const conditionLabel = formatConditionLabel(car.condition);
+  const conditionTag = compactConditionTag(car.condition);
   const sellerPhone = car.contact_phone || car.seller?.phone || null;
   const adminPhone = car.admin_phone || "+254740892332";
   const sellerName = car.seller?.name || "Simatei Motorworld";
@@ -36,29 +36,25 @@ export function CarCard({ car }: { car: Car }) {
   const whatsappUrl = toWhatsAppUrl(sellerPhone || adminPhone, whatsappMsg);
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/75 bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lift">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white transition-all duration-200 hover:border-neutral-300 hover:shadow-md">
       <Link
         to="/cars/$carId"
         params={{ carId: String(car.id) }}
-        className="block focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="block focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:outline-none"
         aria-label={title}
       >
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F6F7F9]">
           <CarPhoto
             url={image}
             alt={title}
-            className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/65 via-black/25 to-transparent" />
 
-          <div className="absolute left-3 top-3 z-10 flex items-center gap-1.5">
+          {/* Compact Top-Left Status Pill + Condition Tag */}
+          <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-1.5">
             <AvailabilityBadge car={car} overlay />
-          </div>
-
-          <div className="absolute bottom-2.5 left-3 right-3 z-10 flex items-center justify-between gap-2 text-xs font-medium text-white/95 drop-shadow-sm">
-            <span className="inline-flex min-w-0 items-center gap-1">
-              <MapPin className="size-3.5 shrink-0 text-white/85" aria-hidden="true" />
-              <span className="truncate">{car.location ?? "Nairobi, Kenya"}</span>
+            <span className="inline-flex items-center rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-[#111111] shadow-xs backdrop-blur-xs">
+              {conditionTag}
             </span>
           </div>
         </div>
@@ -68,94 +64,76 @@ export function CarCard({ car }: { car: Car }) {
         <FavouriteButton carId={car.id} />
       </div>
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-primary">
-            {conditionLabel}
-          </span>
-          {car.is_negotiable ? (
-            <span className="rounded-full border border-border/80 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-              Negotiable
-            </span>
-          ) : null}
-        </div>
-
-        <h3 className="mt-2.5 line-clamp-1 text-base sm:text-lg font-bold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary">
+      <div className="flex flex-1 flex-col p-4">
+        <h3 className="truncate text-lg font-bold tracking-tight text-[#111111] transition-colors group-hover:text-[#DC2626]">
           <Link to="/cars/$carId" params={{ carId: String(car.id) }}>
             {title}
           </Link>
         </h3>
 
-        <div className="mt-1.5 flex items-baseline gap-2">
-          <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+        <div className="mt-1 flex items-baseline gap-2">
+          <span className="text-xl font-extrabold tracking-tight text-[#DC2626]">
             {formattedPrice}
+          </span>
+          {car.is_negotiable ? (
+            <span className="text-xs font-medium text-neutral-500">Negotiable</span>
+          ) : null}
+        </div>
+
+        {/* Single Compact Horizontal Spec Row */}
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-600">
+          <span className="inline-flex items-center gap-1">
+            <Gauge className="size-3.5 text-neutral-400" aria-hidden="true" />
+            <span>{formatMileage(car.mileage)}</span>
+          </span>
+          <span className="text-neutral-300" aria-hidden="true">
+            •
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Settings2 className="size-3.5 text-neutral-400" aria-hidden="true" />
+            <span>{car.transmission}</span>
+          </span>
+          <span className="text-neutral-300" aria-hidden="true">
+            •
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Fuel className="size-3.5 text-neutral-400" aria-hidden="true" />
+            <span>
+              {car.fuel_type}
+              {car.engine_cc ? ` (${formatEngineCc(car.engine_cc)})` : ""}
+            </span>
+          </span>
+          <span className="text-neutral-300" aria-hidden="true">
+            •
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="size-3.5 text-neutral-400" aria-hidden="true" />
+            <span className="truncate max-w-[110px]">{car.location ?? "Nairobi"}</span>
           </span>
         </div>
 
-        {/* 4-Spec Kenyan Buyer Grid: Mileage, Transmission, Fuel, Engine CC */}
-        <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
-          <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-2.5 py-2 transition-colors group-hover:bg-muted/75">
-            <Gauge className="size-3.5 shrink-0 text-primary/80" aria-hidden="true" />
-            <div className="min-w-0">
-              <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Mileage</dt>
-              <dd className="truncate font-semibold text-foreground">
-                {formatMileage(car.mileage)}
-              </dd>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-2.5 py-2 transition-colors group-hover:bg-muted/75">
-            <Settings2 className="size-3.5 shrink-0 text-primary/80" aria-hidden="true" />
-            <div className="min-w-0">
-              <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                Transmission
-              </dt>
-              <dd className="truncate font-semibold text-foreground">{car.transmission}</dd>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-2.5 py-2 transition-colors group-hover:bg-muted/75">
-            <Fuel className="size-3.5 shrink-0 text-primary/80" aria-hidden="true" />
-            <div className="min-w-0">
-              <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Fuel</dt>
-              <dd className="truncate font-semibold text-foreground">{car.fuel_type}</dd>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-2.5 py-2 transition-colors group-hover:bg-muted/75">
-            <Cpu className="size-3.5 shrink-0 text-primary/80" aria-hidden="true" />
-            <div className="min-w-0">
-              <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Engine</dt>
-              <dd className="truncate font-semibold text-foreground">
-                {formatEngineCc(car.engine_cc)}
-              </dd>
-            </div>
-          </div>
-        </dl>
-
-        {/* Action Row: WhatsApp Inquiry + View Details */}
+        {/* Bottom 2-Button Bar: Solid Matte-Black View Details + Outlined WhatsApp */}
         <div className="mt-auto pt-4">
-          <div className="grid grid-cols-2 gap-2 border-t border-border/60 pt-3.5">
+          <div className="grid grid-cols-2 gap-2.5 border-t border-[#E5E7EB] pt-3.5">
+            <Link
+              to="/cars/$carId"
+              params={{ carId: String(car.id) }}
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#111111] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#262626]"
+            >
+              View Details
+            </Link>
+
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-[0.98]"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs font-semibold text-[#111111] transition-colors hover:border-emerald-600 hover:bg-emerald-50/50 hover:text-emerald-700"
               title={`WhatsApp about ${title}`}
             >
-              <MessageCircle className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">WhatsApp</span>
+              <MessageCircle className="size-3.5 text-emerald-600" aria-hidden="true" />
+              <span>WhatsApp</span>
             </a>
-
-            <Link
-              to="/cars/$carId"
-              params={{ carId: String(car.id) }}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-[0.98]"
-            >
-              <span className="truncate">View Details</span>
-              <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-            </Link>
           </div>
         </div>
       </div>

@@ -1,9 +1,12 @@
 import os
 from datetime import timedelta
-from typing import Optional
+from typing import List, Optional
 from dotenv import load_dotenv
 
 load_dotenv()
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+DEFAULT_CLIENT_DIST = os.path.join(REPO_ROOT, "client", "dist")
 
 
 def _extract_supabase_ref(supabase_url: Optional[str]) -> Optional[str]:
@@ -66,38 +69,82 @@ def _normalize_db_url(url: Optional[str], fallback: str = "sqlite:///:memory:") 
     return cleaned
 
 
-DEFAULT_ALLOWED_ORIGINS = [
-    "https://simatei-motorworld-9fa7-pied.vercel.app",
-    "https://simatei-motorworld-one.vercel.app",
-    "http://localhost:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:3000",
-    r"^https://simatei-motorworld[a-z0-9-]*\.vercel\.app$",
-]
+def _normalize_origin(raw: Optional[str]) -> Optional[str]:
+    if not raw or not raw.strip():
+        return None
+    val = raw.strip().rstrip("/")
+    if not val.startswith(("http://", "https://")):
+        val = f"https://{val}"
+    return val
 
 
-def _parse_cors_origins(raw: Optional[str]):
+def _resolve_app_base_url() -> str:
+    for env_key in ("APP_BASE_URL", "RAILWAY_PUBLIC_DOMAIN", "RAILWAY_STATIC_URL"):
+        origin = _normalize_origin(os.getenv(env_key))
+        if origin:
+            return origin
+    port = os.getenv("PORT", "5000")
+    return f"http://localhost:{port}"
+
+
+def _build_default_cors_origins() -> List[str]:
+    origins: List[str] = [
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://localhost:5000",
+        "http://localhost:8080",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:5000",
+        "http://127.0.0.1:8080",
+        r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+        r"^https://[a-z0-9-]+\.up\.railway\.app$",
+    ]
+    for env_key in ("APP_BASE_URL", "RAILWAY_PUBLIC_DOMAIN", "RAILWAY_STATIC_URL"):
+        origin = _normalize_origin(os.getenv(env_key))
+        if origin and origin not in origins:
+            origins.insert(0, origin)
+    return origins
+
+
+def _parse_cors_origins(raw: Optional[str]) -> List[str]:
+    defaults = _build_default_cors_origins()
     if not raw or raw.strip() == "*":
-        return list(DEFAULT_ALLOWED_ORIGINS)
+        return defaults
     parsed = [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
-    for origin in DEFAULT_ALLOWED_ORIGINS:
+    for origin in defaults:
         if origin not in parsed:
             parsed.append(origin)
     return parsed
 
 
+def _resolve_cache_type() -> str:
+    if os.getenv("REDIS_URL"):
+        try:
+            import redis  # noqa: F401
+            return "RedisCache"
+        except ImportError:
+            return "SimpleCache"
+    return "SimpleCache"
+
+
 class BaseConfig:
-    SECRET_KEY = os.getenv("SECRET_KEY")
-    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
-    JWT_ACCESS_TOKEN_EXPIRES = timedelta(days=7)
+    SECRET_KEY = os.getenv("SECRET_KEY") or "dev-change-me-secret-key"
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY") or "dev-change-me-jwt-secret-key-32bytes"
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(days=int(os.getenv("JWT_ACCESS_TOKEN_EXPIRES_DAYS") or 7))
     UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), "static", "uploads", "cars")
+    CLIENT_DIST_DIR = os.getenv("CLIENT_DIST_DIR") or DEFAULT_CLIENT_DIST
+
+    APP_BASE_URL = _resolve_app_base_url()
+    GOOGLE_CLIENT_ID = (
+        os.getenv("GOOGLE_CLIENT_ID") or os.getenv("VITE_GOOGLE_CLIENT_ID") or ""
+    ).strip()
 
     SUPABASE_URL = (os.getenv("SUPABASE_URL") or "").rstrip("/")
     SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_KEY")
     SUPABASE_STORAGE_BUCKET = os.getenv("SUPABASE_STORAGE_BUCKET", "car-images")
 
-    CORS_ORIGINS = _parse_cors_origins(os.getenv("CORS_ORIGINS", "*"))
+    CORS_ORIGINS = _parse_cors_origins(os.getenv("CORS_ORIGINS"))
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB request limit
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
@@ -110,8 +157,8 @@ class BaseConfig:
     CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", "redis://localhost:6379/0")
 
     BCRYPT_ROUNDS = int(os.getenv("BCRYPT_ROUNDS") or 10)
-    BUSINESS_HOURS_START = 8
-    BUSINESS_HOURS_END = 18
+    BUSINESS_HOURS_START = int(os.getenv("BUSINESS_HOURS_START") or 8)
+    BUSINESS_HOURS_END = int(os.getenv("BUSINESS_HOURS_END") or 18)
     ADMIN_CONTACT_PHONE = os.getenv("ADMIN_CONTACT_PHONE", "+254 740 892 332")
 
 
@@ -121,16 +168,6 @@ class DevelopmentConfig(BaseConfig):
         os.getenv("DATABASE_URL"),
         fallback="postgresql://dev:car_db2026@localhost:5432/car_db",
     )
-
-
-def _resolve_cache_type() -> str:
-    if os.getenv("REDIS_URL"):
-        try:
-            import redis  # noqa: F401
-            return "RedisCache"
-        except ImportError:
-            return "SimpleCache"
-    return "SimpleCache"
 
 
 class StagingConfig(BaseConfig):

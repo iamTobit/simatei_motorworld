@@ -5,14 +5,14 @@
 
 function resolveApiBaseUrl(): string {
   const configured = (import.meta.env["VITE_API_BASE_URL"] as string | undefined)?.trim();
-  const fallback =
-    typeof window !== "undefined" &&
-    window.location.hostname !== "localhost" &&
-    window.location.hostname !== "127.0.0.1"
-      ? "https://simatei-motorworld-one.vercel.app/api"
-      : "http://localhost:5000/api";
-  const raw = (configured || fallback).replace(/\/+$/, "");
-  return raw.endsWith("/api") ? raw : `${raw}/api`;
+  if (!configured) {
+    return "/api";
+  }
+  const raw = configured.replace(/\/+$/, "");
+  if (raw === "/api" || raw.endsWith("/api")) {
+    return raw;
+  }
+  return `${raw}/api`;
 }
 
 const BASE_URL = resolveApiBaseUrl();

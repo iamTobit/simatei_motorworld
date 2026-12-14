@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Optional, Tuple
 from ..extensions import db
 from ..accounts.models import User
 from ..inventory.models import Car, CarImage
@@ -153,7 +153,7 @@ DEFAULT_SEED_CARS = [
 ]
 
 
-def ensure_default_users() -> tuple[User, User]:
+def ensure_default_users() -> Tuple[User, User]:
     admin = User.query.filter_by(email="admin@simat.com").first()
     if not admin:
         admin = User(

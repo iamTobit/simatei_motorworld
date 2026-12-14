@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import * as authApi from "@/lib/api/auth";
-import { ApiError, errorMessage } from "@/lib/api/client";
+import { API_BASE_URL, ApiError, errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth";
 
 declare global {
@@ -97,7 +97,29 @@ export function GoogleAuthButton({
   const [googleName, setGoogleName] = useState("");
   const googleBtnRef = useRef<HTMLDivElement>(null);
 
-  const rawClientId = ((import.meta.env["VITE_GOOGLE_CLIENT_ID"] as string | undefined) ?? "").trim();
+  const buildClientId = ((import.meta.env["VITE_GOOGLE_CLIENT_ID"] as string | undefined) ?? "").trim();
+  const [runtimeClientId, setRuntimeClientId] = useState<string>("");
+
+  useEffect(() => {
+    if (buildClientId.endsWith(".apps.googleusercontent.com")) return;
+    let active = true;
+    fetch(`${API_BASE_URL}/config`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { google_client_id?: string | null } | null) => {
+        const fetched = (data?.google_client_id ?? "").trim();
+        if (active && fetched.endsWith(".apps.googleusercontent.com")) {
+          setRuntimeClientId(fetched);
+        }
+      })
+      .catch(() => {
+        // Ignore if runtime config is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [buildClientId]);
+
+  const rawClientId = buildClientId || runtimeClientId;
   const clientId = rawClientId.endsWith(".apps.googleusercontent.com") ? rawClientId : "";
 
   // Handle Google Token response from real GIS

@@ -11,9 +11,9 @@ const tone = {
 } as const;
 
 const overlayTone = {
-  success: "border-white/15 bg-emerald-600/95 text-white shadow-sm backdrop-blur-md",
-  warning: "border-white/15 bg-amber-500/95 text-slate-950 shadow-sm backdrop-blur-md",
-  danger: "border-white/15 bg-red-600/95 text-white shadow-sm backdrop-blur-md",
+  success: "border-transparent bg-emerald-600 text-white shadow-xs",
+  warning: "border-transparent bg-amber-500 text-[#111111] shadow-xs",
+  danger: "border-transparent bg-[#DC2626] text-white shadow-xs",
 } as const;
 
 export function AvailabilityBadge({
@@ -25,20 +25,35 @@ export function AvailabilityBadge({
 }) {
   if (car.is_sold) {
     return (
-      <Badge className={cn("font-semibold", overlay ? overlayTone.danger : tone.danger)}>
+      <Badge
+        className={cn(
+          "rounded-md px-2 py-0.5 text-[11px] font-semibold",
+          overlay ? overlayTone.danger : tone.danger,
+        )}
+      >
         Sold
       </Badge>
     );
   }
   if (!car.is_available) {
     return (
-      <Badge className={cn("font-semibold", overlay ? overlayTone.warning : tone.warning)}>
+      <Badge
+        className={cn(
+          "rounded-md px-2 py-0.5 text-[11px] font-semibold",
+          overlay ? overlayTone.warning : tone.warning,
+        )}
+      >
         Reserved
       </Badge>
     );
   }
   return (
-    <Badge className={cn("font-semibold", overlay ? overlayTone.success : tone.success)}>
+    <Badge
+      className={cn(
+        "rounded-md px-2 py-0.5 text-[11px] font-semibold",
+        overlay ? overlayTone.success : tone.success,
+      )}
+    >
       Available
     </Badge>
   );
