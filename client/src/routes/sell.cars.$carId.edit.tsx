@@ -38,6 +38,7 @@ function EditCarPage() {
   const { user, isAdmin } = useAuth();
 
   const [values, setValues] = useState<CarFormValues>(emptyCarForm());
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const query = useQuery({
     queryKey: ["cars", "detail", numericId],
@@ -59,13 +60,22 @@ function EditCarPage() {
       payload: carsApi.CarPayload;
       imageFiles: File[];
       photoOrder: string[];
-    }) => carsApi.updateCar(numericId, payload, imageFiles, photoOrder),
+    }) => {
+      if (imageFiles.length > 0) setUploadProgress(5);
+      return carsApi.updateCar(numericId, payload, imageFiles, photoOrder, (percent) =>
+        setUploadProgress(percent),
+      );
+    },
     onSuccess: () => {
+      setUploadProgress(null);
       toast.success("Listing updated");
       void queryClient.invalidateQueries({ queryKey: ["cars"] });
       void navigate({ to: "/sell/cars" });
     },
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: (error) => {
+      setUploadProgress(null);
+      toast.error(errorMessage(error));
+    },
   });
 
   if (!Number.isFinite(numericId)) return <NotFound />;
@@ -126,6 +136,7 @@ function EditCarPage() {
             mutation.mutate({ payload, imageFiles, photoOrder })
           }
           submitting={mutation.isPending}
+          uploadProgress={uploadProgress}
           error={mutation.error}
           submitLabel="Save changes"
           secondaryAction={

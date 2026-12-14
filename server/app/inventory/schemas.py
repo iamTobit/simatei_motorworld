@@ -17,11 +17,22 @@ class CarCreateSchema(Schema):
     make = fields.Str(required=True, validate=validate.Length(max=50))
     model = fields.Str(required=True, validate=validate.Length(max=50))
     year = fields.Int(required=True)
-    price = fields.Decimal(required=True, as_string=False)
+    price = fields.Decimal(required=True, as_string=False, validate=validate.Range(min=1))
     currency = fields.Str(load_default="KES", validate=validate.Length(equal=3))
     mileage = fields.Int(allow_none=True, validate=validate.Range(min=0))
+    engine_cc = fields.Int(allow_none=True, validate=validate.Range(min=50, max=12000))
     condition = fields.Str(
-        required=True, validate=validate.OneOf(["New", "Used", "Certified Pre-Owned"])
+        required=True,
+        validate=validate.OneOf(
+            [
+                "Foreign Used",
+                "Kenyan Used",
+                "Brand New",
+                "New",
+                "Used",
+                "Certified Pre-Owned",
+            ]
+        ),
     )
     fuel_type = fields.Str(
         required=True,
@@ -57,6 +68,7 @@ class CarSchema(Schema):
     price = fields.Decimal(as_string=False)
     currency = fields.Str()
     mileage = fields.Int(allow_none=True)
+    engine_cc = fields.Int(allow_none=True)
     condition = fields.Str()
     fuel_type = fields.Str()
     transmission = fields.Str()

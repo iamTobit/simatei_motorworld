@@ -31,6 +31,7 @@ export type Car = {
   price: number;
   currency: string;
   mileage: number | null;
+  engine_cc?: number | null;
   condition: string;
   fuel_type: string;
   transmission: string;
@@ -85,7 +86,12 @@ export type EnquiryType = "Buy" | "Sell" | "Test Drive" | "General";
 export type EnquiryStatus = "Pending" | "Replied" | "Closed";
 export type TestDriveStatus = "Requested" | "Confirmed" | "Completed" | "Cancelled";
 
-export const CONDITIONS = ["New", "Used", "Certified Pre-Owned"] as const;
+export const CONDITIONS = [
+  "Foreign Used",
+  "Kenyan Used",
+  "Brand New",
+  "Certified Pre-Owned",
+] as const;
 export const FUEL_TYPES = ["Petrol", "Diesel", "Electric", "Hybrid"] as const;
 export const TRANSMISSIONS = ["Manual", "Automatic", "CVT"] as const;
 export const ENQUIRY_TYPES: EnquiryType[] = ["Buy", "Sell", "Test Drive", "General"];

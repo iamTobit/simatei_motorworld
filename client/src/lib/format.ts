@@ -1,16 +1,47 @@
 export function formatPrice(price: number, currency = "KES"): string {
-  const amount = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(price);
+  const amount = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 }).format(price);
   return `${currency || "KES"} ${amount}`;
 }
 
 export function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined) return "—";
-  return new Intl.NumberFormat().format(value);
+  return new Intl.NumberFormat("en-KE").format(value);
 }
 
 export function formatMileage(mileage: number | null | undefined): string {
   if (mileage === null || mileage === undefined) return "—";
-  return `${new Intl.NumberFormat().format(mileage)} km`;
+  return `${new Intl.NumberFormat("en-KE").format(mileage)} km`;
+}
+
+export function formatEngineCc(engineCc: number | null | undefined): string {
+  if (engineCc === null || engineCc === undefined || engineCc <= 0) return "—";
+  return `${new Intl.NumberFormat("en-KE").format(engineCc)} cc`;
+}
+
+export function formatConditionLabel(condition: string | null | undefined): string {
+  if (!condition) return "Kenyan Used";
+  const normalized = condition.trim().toLowerCase();
+  if (normalized === "foreign used" || normalized === "foreign used / ex-japan") {
+    return "Foreign Used / Ex-Japan";
+  }
+  if (normalized === "used" || normalized === "kenyan used") {
+    return "Kenyan Used";
+  }
+  if (normalized === "new" || normalized === "brand new") {
+    return "Brand New";
+  }
+  return condition;
+}
+
+export function isValidKenyaPhone(phone: string | null | undefined): boolean {
+  if (!phone) return false;
+  const digits = phone.replace(/[^\d]/g, "");
+  return (
+    (digits.startsWith("07") && digits.length === 10) ||
+    (digits.startsWith("01") && digits.length === 10) ||
+    (digits.startsWith("2547") && digits.length === 12) ||
+    (digits.startsWith("2541") && digits.length === 12)
+  );
 }
 
 export function formatDate(iso: string | null | undefined): string {

@@ -359,6 +359,30 @@ function CarsPage() {
                   </button>
                 </span>
               ) : null}
+              {search.location ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium">
+                  Location: {search.location}
+                  <button
+                    type="button"
+                    onClick={() => update({ location: undefined })}
+                    aria-label={`Remove location ${search.location}`}
+                  >
+                    <X className="size-3" />
+                  </button>
+                </span>
+              ) : null}
+              {search.price_max ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium">
+                  Max KES {Number(search.price_max).toLocaleString("en-KE")}
+                  <button
+                    type="button"
+                    onClick={() => update({ price_max: undefined })}
+                    aria-label="Remove maximum price"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </span>
+              ) : null}
               {search.q ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium">
                   Keyword: &quot;{search.q}&quot;
@@ -533,11 +557,11 @@ function FilterControls({
           <SelectTrigger className="mt-1.5 w-full">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ANY}>Any</SelectItem>
-            <SelectItem value="true">Available only</SelectItem>
-            <SelectItem value="false">Not available</SelectItem>
-          </SelectContent>
+            <SelectContent>
+              <SelectItem value={ANY}>Any</SelectItem>
+              <SelectItem value="true">Available only</SelectItem>
+              <SelectItem value="false">Reserved / Sold</SelectItem>
+            </SelectContent>
         </Select>
       </div>
     </div>

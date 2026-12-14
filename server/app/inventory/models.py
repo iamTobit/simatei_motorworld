@@ -13,6 +13,7 @@ class Car(db.Model):
     price = db.Column(db.Numeric(12, 2), nullable=False, index=True)
     currency = db.Column(db.String(3), default="KES", nullable=False)
     mileage = db.Column(db.Integer, nullable=True)
+    engine_cc = db.Column(db.Integer, nullable=True)
     condition = db.Column(db.String(30), nullable=False)
     fuel_type = db.Column(db.String(20), nullable=False)
     transmission = db.Column(db.String(20), nullable=False)
@@ -73,6 +74,7 @@ class Car(db.Model):
             "price": float(self.price),
             "currency": self.currency,
             "mileage": self.mileage,
+            "engine_cc": self.engine_cc,
             "condition": self.condition,
             "fuel_type": self.fuel_type,
             "transmission": self.transmission,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Cookie, ShieldCheck, Sliders, X } from "lucide-react";
+import { openLegalDialog } from "./LegalDialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -74,6 +75,7 @@ export function CookieConsent() {
       setAnalytics(consent.analytics);
       setFunctional(consent.functional);
     }
+    return undefined;
   }, []);
 
   useEffect(() => {
@@ -131,7 +133,7 @@ export function CookieConsent() {
         <aside
           role="region"
           aria-label="Cookie consent"
-          className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-6 sm:max-w-xl z-50 animate-in fade-in slide-in-from-bottom-5 duration-300"
+          className="fixed bottom-20 inset-x-4 sm:bottom-6 sm:left-6 sm:right-auto sm:max-w-lg z-40 animate-in fade-in slide-in-from-bottom-5 duration-300"
         >
           <div className="rounded-2xl border border-border/80 bg-card/95 p-5 sm:p-6 shadow-lift backdrop-blur-xl">
             <div className="flex items-start justify-between gap-3">
@@ -160,7 +162,17 @@ export function CookieConsent() {
             </div>
 
             <p className="mt-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Simatei Motorworld uses cookies to maintain secure sessions, remember your vehicle filter preferences, and analyze vehicle views to improve listings. You can choose to accept all or customize your choices.
+              Simatei Motorworld uses cookies to maintain secure sessions, remember your vehicle
+              filter preferences, and improve listings in accordance with Kenya&apos;s Data
+              Protection Act, 2019. Read our{" "}
+              <button
+                type="button"
+                onClick={() => openLegalDialog("privacy")}
+                className="font-semibold text-primary underline cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              .
             </p>
 
             <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">

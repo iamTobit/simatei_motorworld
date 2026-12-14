@@ -59,6 +59,14 @@ def register_error_handlers(app):
     def not_found(err):
         return jsonify({"error": "Resource not found"}), 404
 
+    @app.errorhandler(413)
+    def payload_too_large(err):
+        return jsonify(
+            {
+                "error": "Upload too large. Please keep each photo under 5 MB or upload fewer photos at once."
+            }
+        ), 413
+
     @app.errorhandler(500)
     def internal_error(err):
         return jsonify({"error": "Internal server error"}), 500

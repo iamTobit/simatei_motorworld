@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FieldError } from "./states";
+import { openLegalDialog } from "./LegalDialog";
 import * as enquiriesApi from "@/lib/api/enquiries";
 import { ApiError, errorMessage, fieldErrorsOf } from "@/lib/api/client";
 import { ENQUIRY_TYPES, type EnquiryType } from "@/lib/api/types";
@@ -72,6 +73,8 @@ export function EnquiryForm({
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
       local["email"] = ["Enter a valid email address"];
     if (!message.trim()) local["message"] = ["Tell us what you'd like to know"];
+    else if (message.trim().length < 10)
+      local["message"] = ["Please write at least 10 characters so our team can assist you properly."];
 
     if (Object.keys(local).length > 0) {
       setError(new ApiError("Please fix the highlighted fields.", 400, local));
@@ -173,6 +176,18 @@ export function EnquiryForm({
         )}
         Send enquiry
       </Button>
+
+      <p className="text-[11px] text-muted-foreground">
+        We process your contact details solely to respond to your enquiry in line with Kenya&apos;s
+        Data Protection Act, 2019.{" "}
+        <button
+          type="button"
+          onClick={() => openLegalDialog("privacy")}
+          className="underline hover:text-primary cursor-pointer"
+        >
+          Read Privacy Policy
+        </button>
+      </p>
     </form>
   );
 }

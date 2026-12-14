@@ -6,6 +6,7 @@ from ..common.uploads import save_image, delete_image
 from ..common.utils import coerce_form
 from .services import (
     list_cars,
+    get_featured_cars,
     get_car_or_404,
     create_car,
     update_car,
@@ -26,7 +27,18 @@ availability_schema = CarAvailabilityUpdateSchema()
 
 
 @inventory_bp.get("/cars")
+@inventory_bp.get("/vehicles")
 def get_cars():
+    if request.args.get("featured", "").lower() == "true":
+        limit = min(request.args.get("limit", 6, type=int), 24)
+        items = get_featured_cars(limit)
+        return jsonify(
+            total=len(items),
+            page=1,
+            pages=1 if items else 0,
+            cars=[c.to_dict() for c in items],
+        )
+
     filters = {
         "make": request.args.get("make"),
         "model": request.args.get("model"),
@@ -59,21 +71,32 @@ def get_cars():
     )
 
 
+@inventory_bp.get("/cars/featured")
+@inventory_bp.get("/vehicles/featured")
+def featured_cars():
+    limit = min(request.args.get("limit", 6, type=int), 24)
+    items = get_featured_cars(limit)
+    return jsonify(
+        total=len(items),
+        page=1,
+        pages=1 if items else 0,
+        cars=[c.to_dict() for c in items],
+    )
+
+
 @inventory_bp.get("/cars/filters")
+@inventory_bp.get("/vehicles/filters")
 def filter_options():
     return jsonify(get_filter_options())
 
 
 @inventory_bp.get("/cars/<int:car_id>")
+@inventory_bp.get("/vehicles/<int:car_id>")
 def get_car(car_id):
     car = get_car_or_404(car_id)
     car.views = (car.views or 0) + 1
     db.session.commit()
     return jsonify(car=car.to_dict())
-
-car_schema = CarSchema()
-car_update_schema = CarUpdateSchema()
-availability_schema = CarAvailabilityUpdateSchema()
 
 
 @inventory_bp.post("/cars")

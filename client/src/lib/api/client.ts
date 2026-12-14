@@ -3,13 +3,19 @@
  * Base URL comes from VITE_API_BASE_URL and already contains the /api prefix.
  */
 
-const RAW_BASE_URL = (
-  (import.meta.env["VITE_API_BASE_URL"] as string | undefined) ?? "http://localhost:5000/api"
-)
-  .trim()
-  .replace(/\/+$/, "");
+function resolveApiBaseUrl(): string {
+  const configured = (import.meta.env["VITE_API_BASE_URL"] as string | undefined)?.trim();
+  const fallback =
+    typeof window !== "undefined" &&
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1"
+      ? "https://simatei-motorworld-one.vercel.app/api"
+      : "http://localhost:5000/api";
+  const raw = (configured || fallback).replace(/\/+$/, "");
+  return raw.endsWith("/api") ? raw : `${raw}/api`;
+}
 
-const BASE_URL = RAW_BASE_URL.endsWith("/api") ? RAW_BASE_URL : `${RAW_BASE_URL}/api`;
+const BASE_URL = resolveApiBaseUrl();
 
 export const API_BASE_URL = BASE_URL;
 
@@ -79,6 +85,12 @@ function defaultMessage(status: number): string {
       return "We couldn't find what you were looking for.";
     case 409:
       return "This action conflicts with something that already exists.";
+    case 413:
+      return "Your photos are too large to upload at once. Try fewer or smaller images (under 4 MB total).";
+    case 502:
+    case 503:
+    case 504:
+      return "Our vehicle server is waking up. Please wait a moment and try again.";
     default:
       return "Something went wrong. Please try again.";
   }
@@ -105,10 +117,84 @@ type RequestOptions = {
   optionalAuth?: boolean;
   params?: QueryParams;
   signal?: AbortSignal;
+  onUploadProgress?: (percent: number) => void;
 };
 
+function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function uploadWithProgress<T>(
+  url: string,
+  method: string,
+  body: FormData,
+  headers: Record<string, string>,
+  onUploadProgress: (percent: number) => void,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.timeout = 90_000;
+    for (const [k, v] of Object.entries(headers)) {
+      xhr.setRequestHeader(k, v);
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onUploadProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+
+    xhr.onload = () => {
+      onUploadProgress(100);
+      let parsed: unknown = undefined;
+      if (xhr.responseText) {
+        try {
+          parsed = JSON.parse(xhr.responseText);
+        } catch {
+          parsed = undefined;
+        }
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve((parsed ?? {}) as T);
+      } else {
+        if (xhr.status === 401) unauthorizedHandler();
+        reject(normalizeError(xhr.status, parsed));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(
+        new ApiError(
+          "Upload failed due to a network issue. Please check your connection and try again.",
+          0,
+        ),
+      );
+    };
+
+    xhr.ontimeout = () => {
+      reject(
+        new ApiError(
+          "The upload timed out. Try uploading fewer photos or smaller image files.",
+          408,
+        ),
+      );
+    };
+
+    xhr.send(body);
+  });
+}
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, auth = false, optionalAuth = false, params, signal } = options;
+  const {
+    method = "GET",
+    body,
+    auth = false,
+    optionalAuth = false,
+    params,
+    signal,
+    onUploadProgress,
+  } = options;
 
   const headers: Record<string, string> = {};
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
@@ -119,37 +205,69 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     if (token) headers["Authorization"] = `Bearer ${token}`;
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${BASE_URL}${path}${buildQuery(params)}`, {
-      method,
-      headers,
-      ...(body === undefined ? {} : { body: isFormData ? body : JSON.stringify(body) }),
-      ...(signal ? { signal } : {}),
-    });
-  } catch {
-    throw new ApiError(
-      "Cannot reach the Simatei Motorworld server. Check that the API is running.",
-      0,
-    );
+  const url = `${BASE_URL}${path}${buildQuery(params)}`;
+
+  if (isFormData && onUploadProgress && typeof XMLHttpRequest !== "undefined") {
+    return uploadWithProgress<T>(url, method, body, headers, onUploadProgress);
   }
 
-  const text = await response.text();
-  let parsed: unknown = undefined;
-  if (text) {
+  const maxAttempts = method === "GET" ? 2 : 1;
+  let lastError: ApiError | null = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let response: Response;
+    const controller = !signal ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 25_000) : null;
+
+    const requestSignal = signal ?? controller?.signal;
     try {
-      parsed = JSON.parse(text);
+      response = await fetch(url, {
+        method,
+        headers,
+        ...(body === undefined ? {} : { body: isFormData ? body : JSON.stringify(body) }),
+        ...(requestSignal ? { signal: requestSignal } : {}),
+      });
     } catch {
-      parsed = undefined;
+      if (timeoutId) clearTimeout(timeoutId);
+      lastError = new ApiError(
+        "Cannot reach the Simatei Motorworld server right now. It may be waking up — please try again.",
+        0,
+      );
+      if (attempt < maxAttempts) {
+        await delay(1200);
+        continue;
+      }
+      throw lastError;
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
+
+    const text = await response.text();
+    let parsed: unknown = undefined;
+    if (text) {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = undefined;
+      }
+    }
+
+    if (!response.ok) {
+      if (
+        attempt < maxAttempts &&
+        (response.status === 502 || response.status === 503 || response.status === 504)
+      ) {
+        await delay(1200);
+        continue;
+      }
+      if (response.status === 401) unauthorizedHandler();
+      throw normalizeError(response.status, parsed);
+    }
+
+    return (parsed ?? {}) as T;
   }
 
-  if (!response.ok) {
-    if (response.status === 401) unauthorizedHandler();
-    throw normalizeError(response.status, parsed);
-  }
-
-  return (parsed ?? {}) as T;
+  throw lastError ?? new ApiError("Something went wrong. Please try again.", 0);
 }
 
 export async function checkHealth(): Promise<boolean> {

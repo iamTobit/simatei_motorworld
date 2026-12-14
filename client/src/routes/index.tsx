@@ -68,21 +68,24 @@ function HomePage() {
   const filterOptions = useQuery({
     queryKey: ["cars", "filter-options"],
     queryFn: () => carsApi.getFilterOptions(),
+    retry: 2,
+    retryDelay: 1200,
   });
 
   const featured = useQuery({
     queryKey: ["cars", "featured"],
-    queryFn: () =>
-      carsApi.listCars({ sort_by: "views", sort_order: "desc", limit: 6, is_available: "true" }),
+    queryFn: () => carsApi.getFeaturedCars(6),
+    retry: 2,
+    retryDelay: 1500,
   });
 
   function handleSearch(event: React.FormEvent) {
     event.preventDefault();
     const search: Record<string, string | number> = {};
-    if (term.trim()) search.q = term.trim();
-    if (selectedCondition !== "all") search.condition = selectedCondition;
-    if (selectedMake !== "all") search.make = selectedMake;
-    if (selectedMaxPrice !== "all") search.price_max = Number(selectedMaxPrice);
+    if (term.trim()) search["q"] = term.trim();
+    if (selectedCondition !== "all") search["condition"] = selectedCondition;
+    if (selectedMake !== "all") search["make"] = selectedMake;
+    if (selectedMaxPrice !== "all") search["price_max"] = Number(selectedMaxPrice);
 
     void navigate({
       to: "/cars",
@@ -117,30 +120,31 @@ function HomePage() {
             </div>
 
             {/* Hero Main Heading */}
-            <h1 className="mt-5 text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-foreground heading-xl">
+            <h1 className="mt-5 text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-foreground heading-xl">
               The smart way to buy &amp; sell <span className="text-primary">in Kenya.</span>
             </h1>
 
-            <p className="mt-4 text-base sm:text-lg text-muted-foreground max-w-2xl font-normal leading-relaxed">
+            <p className="mt-4 text-sm sm:text-lg text-muted-foreground max-w-2xl font-normal leading-relaxed">
               Explore verified inventory with direct seller contact, instant WhatsApp chat, official dealership concierge inspections, and transparent KES pricing.
             </p>
           </div>
 
           {/* ── INTERACTIVE QUICK FINDER BAR (CLEAN TECH FLOATING CARD) ── */}
-          <div className="mt-10 max-w-4xl mx-auto rounded-2xl border border-border/80 bg-card/95 p-4 sm:p-6 shadow-lift backdrop-blur-xl">
+          <div className="mt-8 sm:mt-10 max-w-4xl mx-auto rounded-2xl border border-border/80 bg-card/95 p-4 sm:p-6 shadow-lift backdrop-blur-xl">
             {/* Condition Tabs */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-3 border-b border-border/60">
               {[
                 { label: "All Vehicles", value: "all" },
-                { label: "Used", value: "Used" },
-                { label: "Brand New", value: "New" },
+                { label: "Foreign Used / Ex-Japan", value: "Foreign Used" },
+                { label: "Kenyan Used", value: "Kenyan Used" },
+                { label: "Brand New", value: "Brand New" },
                 { label: "Certified Pre-Owned", value: "Certified Pre-Owned" },
               ].map((tab) => (
                 <button
                   key={tab.value}
                   type="button"
                   onClick={() => setSelectedCondition(tab.value)}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  className={`whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
                     selectedCondition === tab.value
                       ? "bg-primary text-primary-foreground shadow-xs"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -271,7 +275,7 @@ function HomePage() {
 
         <div className="mt-8">
           {featured.isPending ? (
-            <CarGridSkeleton count={3} />
+            <CarGridSkeleton count={6} />
           ) : featured.isError ? (
             <ErrorState error={featured.error} onRetry={() => void featured.refetch()} />
           ) : featured.data.cars.length === 0 ? (

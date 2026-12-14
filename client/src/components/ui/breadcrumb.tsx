@@ -39,7 +39,7 @@ const BreadcrumbLink = React.forwardRef<
     asChild?: boolean;
   }
 >(({ asChild, className, ...props }, ref) => {
-  const Comp = asChild ? Slot : "a";
+  const Comp: React.ElementType = asChild ? Slot : "a";
 
   return (
     <Comp

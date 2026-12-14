@@ -28,6 +28,23 @@ export function listCars(filters: CarFilters) {
   return apiRequest<CarListResponse>("/cars", { params: filters as QueryParams });
 }
 
+export async function getFeaturedCars(limit = 6): Promise<CarListResponse> {
+  try {
+    const res = await apiRequest<CarListResponse>("/cars/featured", { params: { limit } });
+    if (res.cars && res.cars.length > 0) return res;
+  } catch {
+    // Fallback to standard /cars endpoint if older backend is deployed
+  }
+  const available = await listCars({
+    sort_by: "views",
+    sort_order: "desc",
+    limit,
+    is_available: "true",
+  });
+  if (available.cars.length > 0) return available;
+  return listCars({ sort_by: "created_at", sort_order: "desc", limit });
+}
+
 export function getFilterOptions() {
   return apiRequest<{
     makes: string[];
@@ -48,6 +65,7 @@ export type CarPayload = {
   price: number;
   currency: string;
   mileage?: number | null | undefined;
+  engine_cc?: number | null | undefined;
   condition: string;
   fuel_type: string;
   transmission: string;
@@ -59,14 +77,23 @@ export type CarPayload = {
   images: string[];
 };
 
-export function createCar(payload: CarPayload, imageFiles: File[]) {
+export function createCar(
+  payload: CarPayload,
+  imageFiles: File[],
+  onUploadProgress?: (percent: number) => void,
+) {
   const form = new FormData();
   const { images: _images, ...fields } = payload;
   for (const [key, value] of Object.entries(fields)) {
     if (value !== null && value !== undefined) form.append(key, String(value));
   }
   for (const image of imageFiles) form.append("images", image);
-  return apiRequest<{ car: Car }>("/cars", { method: "POST", body: form, auth: true });
+  return apiRequest<{ car: Car }>("/cars", {
+    method: "POST",
+    body: form,
+    auth: true,
+    ...(onUploadProgress ? { onUploadProgress } : {}),
+  });
 }
 
 export function updateCar(
@@ -74,6 +101,7 @@ export function updateCar(
   payload: Partial<CarPayload>,
   imageFiles?: File[],
   photoOrder?: string[],
+  onUploadProgress?: (percent: number) => void,
 ) {
   if ((imageFiles && imageFiles.length > 0) || (photoOrder && photoOrder.length > 0)) {
     const form = new FormData();
@@ -91,6 +119,7 @@ export function updateCar(
       method: "PUT",
       body: form,
       auth: true,
+      ...(onUploadProgress ? { onUploadProgress } : {}),
     });
   }
 

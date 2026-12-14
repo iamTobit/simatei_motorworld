@@ -11,12 +11,12 @@ def coerce_form(raw: dict) -> dict:
             out[field] = str(out[field]).lower() in ("true", "1", "yes", "on")
 
     # Integers — empty string means "not provided"
-    for field in ("year", "mileage"):
+    for field in ("year", "mileage", "engine_cc"):
         if field in out:
             if out[field] in ("", None):
                 out[field] = None
             else:
-                out[field] = int(out[field])
+                out[field] = int(str(out[field]).replace(",", "").strip())
 
     # Decimals — strip thousands separators, keep as string for Marshmallow
     if "price" in out:
@@ -26,7 +26,7 @@ def coerce_form(raw: dict) -> dict:
             out["price"] = str(out["price"]).replace(",", "").strip()
 
     # Optional strings — empty string → None
-    for field in ("color", "description"):
+    for field in ("color", "description", "contact_phone"):
         if out.get(field) == "":
             out[field] = None
 

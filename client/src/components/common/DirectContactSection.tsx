@@ -22,7 +22,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import type { Car } from "@/lib/api/types";
-import { formatPhoneDisplay, normalizeKenyaPhone, toWhatsAppUrl } from "@/lib/format";
+import { formatPhoneDisplay, formatPrice, normalizeKenyaPhone, toWhatsAppUrl } from "@/lib/format";
 
 type DirectContactProps = {
   car: Car;
@@ -47,11 +47,12 @@ export function DirectCallDialog({
   const adminPhone = car.admin_phone || "0740892332";
   const sellerName = car.seller?.name || "Vehicle Lister";
   const carTitle = `${car.year} ${car.make} ${car.model}`;
+  const priceLabel = formatPrice(car.price, car.currency);
 
   const currentUrl = typeof window !== "undefined" ? window.location.href : "";
-  const whatsappMsg = `Hi ${sellerName}, I am interested in your ${carTitle} listed on Simatei Motorworld (${currentUrl}). Is it still available?`;
+  const whatsappMsg = `Hi ${sellerName}, I am interested in your ${carTitle} (${priceLabel}) listed on Simatei Motorworld (${currentUrl}). Is it still available?`;
   const sellerWhatsApp = toWhatsAppUrl(sellerPhone, whatsappMsg);
-  const adminWhatsAppMsg = `Hi Simatei Admin, I would like assistance with the ${carTitle} listed on Simatei Motorworld (${currentUrl}).`;
+  const adminWhatsAppMsg = `Hi Simatei Admin, I would like assistance with the ${carTitle} (${priceLabel}) listed on Simatei Motorworld (${currentUrl}).`;
   const adminWhatsApp = toWhatsAppUrl(adminPhone, adminWhatsAppMsg);
 
   function copyToClipboard(text: string, type: "seller" | "admin") {
@@ -244,11 +245,12 @@ export function SidebarDirectContact({ car }: { car: Car }) {
   const adminPhone = car.admin_phone || "0740892332";
   const sellerName = car.seller?.name || "Seller";
   const carTitle = `${car.year} ${car.make} ${car.model}`;
+  const priceLabel = formatPrice(car.price, car.currency);
 
   const currentUrl = typeof window !== "undefined" ? window.location.href : "";
-  const whatsappMsg = `Hi ${sellerName}, I am interested in your ${carTitle} on Simatei Motorworld (${currentUrl}). Is it still available?`;
+  const whatsappMsg = `Hi ${sellerName}, I am interested in your ${carTitle} (${priceLabel}) on Simatei Motorworld (${currentUrl}). Is it still available?`;
   const sellerWhatsApp = toWhatsAppUrl(sellerPhone, whatsappMsg);
-  const adminWhatsAppMsg = `Hi Simatei Admin, I would like assistance with the ${carTitle} on Simatei Motorworld (${currentUrl}).`;
+  const adminWhatsAppMsg = `Hi Simatei Admin, I would like assistance with the ${carTitle} (${priceLabel}) on Simatei Motorworld (${currentUrl}).`;
   const adminWhatsApp = toWhatsAppUrl(adminPhone, adminWhatsAppMsg);
 
   function copyNumber(phone: string) {
@@ -367,11 +369,12 @@ export function DirectContactCard({ car }: { car: Car }) {
   const adminPhone = car.admin_phone || "0740892332";
   const sellerName = car.seller?.name || "Vehicle Lister";
   const carTitle = `${car.year} ${car.make} ${car.model}`;
+  const priceLabel = formatPrice(car.price, car.currency);
 
   const currentUrl = typeof window !== "undefined" ? window.location.href : "";
-  const whatsappMsg = `Hi ${sellerName}, I am interested in your ${carTitle} listed on Simatei Motorworld (${currentUrl}). Is it still available?`;
+  const whatsappMsg = `Hi ${sellerName}, I am interested in your ${carTitle} (${priceLabel}) listed on Simatei Motorworld (${currentUrl}). Is it still available?`;
   const sellerWhatsApp = toWhatsAppUrl(sellerPhone, whatsappMsg);
-  const adminWhatsAppMsg = `Hi Simatei Admin, I am interested in the ${carTitle} listed on Simatei Motorworld (${currentUrl}). Can you assist me with verification, title inspection, and secure purchase?`;
+  const adminWhatsAppMsg = `Hi Simatei Admin, I am interested in the ${carTitle} (${priceLabel}) listed on Simatei Motorworld (${currentUrl}). Can you assist me with verification, title inspection, and secure purchase?`;
   const adminWhatsApp = toWhatsAppUrl(adminPhone, adminWhatsAppMsg);
 
   function copy(phone: string, type: "seller" | "admin") {

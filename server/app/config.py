@@ -66,10 +66,25 @@ def _normalize_db_url(url: Optional[str], fallback: str = "sqlite:///:memory:") 
     return cleaned
 
 
+DEFAULT_ALLOWED_ORIGINS = [
+    "https://simatei-motorworld-9fa7-pied.vercel.app",
+    "https://simatei-motorworld-one.vercel.app",
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:3000",
+    r"^https://simatei-motorworld[a-z0-9-]*\.vercel\.app$",
+]
+
+
 def _parse_cors_origins(raw: Optional[str]):
     if not raw or raw.strip() == "*":
-        return "*"
-    return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+        return list(DEFAULT_ALLOWED_ORIGINS)
+    parsed = [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+    for origin in DEFAULT_ALLOWED_ORIGINS:
+        if origin not in parsed:
+            parsed.append(origin)
+    return parsed
 
 
 class BaseConfig:
@@ -83,6 +98,7 @@ class BaseConfig:
     SUPABASE_STORAGE_BUCKET = os.getenv("SUPABASE_STORAGE_BUCKET", "car-images")
 
     CORS_ORIGINS = _parse_cors_origins(os.getenv("CORS_ORIGINS", "*"))
+    MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB request limit
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
@@ -107,17 +123,27 @@ class DevelopmentConfig(BaseConfig):
     )
 
 
+def _resolve_cache_type() -> str:
+    if os.getenv("REDIS_URL"):
+        try:
+            import redis  # noqa: F401
+            return "RedisCache"
+        except ImportError:
+            return "SimpleCache"
+    return "SimpleCache"
+
+
 class StagingConfig(BaseConfig):
     DEBUG = False
     SQLALCHEMY_DATABASE_URI = _normalize_db_url(os.getenv("DATABASE_URL"))
-    CACHE_TYPE = "RedisCache" if os.getenv("REDIS_URL") else "SimpleCache"
+    CACHE_TYPE = _resolve_cache_type()
     CACHE_REDIS_URL = os.getenv("REDIS_URL")
 
 
 class ProductionConfig(BaseConfig):
     DEBUG = False
     SQLALCHEMY_DATABASE_URI = _normalize_db_url(os.getenv("DATABASE_URL"))
-    CACHE_TYPE = "RedisCache" if os.getenv("REDIS_URL") else "SimpleCache"
+    CACHE_TYPE = _resolve_cache_type()
     CACHE_REDIS_URL = os.getenv("REDIS_URL")
 
 

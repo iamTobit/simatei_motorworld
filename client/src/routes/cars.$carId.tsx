@@ -4,11 +4,15 @@ import { useState } from "react";
 import {
   ArrowLeft,
   Calendar,
+  CalendarClock,
+  Cpu,
   Eye,
   Fuel,
   Gauge,
   MapPin,
+  MessageCircle,
   Palette,
+  Phone,
   Settings2,
   Tag,
 } from "lucide-react";
@@ -23,7 +27,16 @@ import { DirectContactCard, SidebarDirectContact } from "@/components/common/Dir
 import { EmptyState, ErrorState, FullPageLoader } from "@/components/common/states";
 import * as carsApi from "@/lib/api/cars";
 import { ApiError } from "@/lib/api/client";
-import { formatDate, formatMileage, formatNumber, formatPrice } from "@/lib/format";
+import {
+  formatConditionLabel,
+  formatDate,
+  formatEngineCc,
+  formatMileage,
+  formatNumber,
+  formatPrice,
+  normalizeKenyaPhone,
+  toWhatsAppUrl,
+} from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/cars/$carId")({
@@ -83,16 +96,27 @@ function CarDetailPage() {
   const specs = [
     { icon: Calendar, label: "Year", value: String(car.year) },
     { icon: Gauge, label: "Mileage", value: formatMileage(car.mileage) },
+    { icon: Cpu, label: "Engine CC", value: formatEngineCc(car.engine_cc) },
     { icon: Fuel, label: "Fuel type", value: car.fuel_type },
     { icon: Settings2, label: "Transmission", value: car.transmission },
-    { icon: Tag, label: "Condition", value: car.condition },
+    { icon: Tag, label: "Condition", value: formatConditionLabel(car.condition) },
     { icon: Palette, label: "Colour", value: car.color ?? "—" },
-    { icon: MapPin, label: "Location", value: car.location ?? "—" },
+    { icon: MapPin, label: "Location", value: car.location ?? "Nairobi" },
     { icon: Eye, label: "Views", value: formatNumber(car.views) },
   ];
 
+  const sellerPhone = car.contact_phone || car.seller?.phone || null;
+  const adminPhone = car.admin_phone || "+254740892332";
+  const primaryContactPhone = sellerPhone || adminPhone;
+  const formattedPrice = formatPrice(car.price, car.currency);
+  const currentUrl = typeof window !== "undefined" ? window.location.href : "";
+  const mobileWhatsApp = toWhatsAppUrl(
+    primaryContactPhone,
+    `Hi ${car.seller?.name || "Simatei Motorworld"}, I'm interested in the ${title} listed at ${formattedPrice} on Simatei Motorworld.${currentUrl ? ` Link: ${currentUrl}` : ""}`,
+  );
+
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8">
+    <div className="mx-auto w-full max-w-7xl px-4 pt-6 pb-24 md:py-8">
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
         <Link to="/" className="hover:text-foreground">
           Home
@@ -119,7 +143,7 @@ function CarDetailPage() {
               <CarPhoto url={active?.url} alt={title} className="size-full" />
             </div>
             <div className="absolute left-4 top-4">
-              <AvailabilityBadge car={car} />
+              <AvailabilityBadge car={car} overlay />
             </div>
           </div>
 
@@ -184,11 +208,11 @@ function CarDetailPage() {
         </div>
 
         <aside>
-          <div className="sticky top-24 rounded-xl border border-border bg-card p-6">
-            <p className="eyebrow">{car.condition}</p>
-            <h1 className="mt-1 text-3xl heading-xl">{title}</h1>
-            <p className="mt-4 text-3xl font-semibold text-primary">
-              {formatPrice(car.price, car.currency)}
+          <div className="sticky top-24 rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs">
+            <p className="eyebrow">{formatConditionLabel(car.condition)}</p>
+            <h1 className="mt-1 text-2xl sm:text-3xl heading-xl">{title}</h1>
+            <p className="mt-3 text-2xl sm:text-3xl font-extrabold text-primary">
+              {formattedPrice}
             </p>
             {car.is_negotiable ? (
               <p className="mt-1 text-sm text-muted-foreground">Price is negotiable</p>
@@ -199,15 +223,19 @@ function CarDetailPage() {
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">Mileage</dt>
-                <dd>{formatMileage(car.mileage)}</dd>
+                <dd className="font-medium">{formatMileage(car.mileage)}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Engine</dt>
+                <dd className="font-medium">{formatEngineCc(car.engine_cc)}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">Location</dt>
-                <dd>{car.location ?? "—"}</dd>
+                <dd className="font-medium">{car.location ?? "Nairobi"}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">Listed</dt>
-                <dd>{formatDate(car.created_at)}</dd>
+                <dd className="font-medium">{formatDate(car.created_at)}</dd>
               </div>
             </dl>
 
@@ -216,18 +244,64 @@ function CarDetailPage() {
                 This vehicle has been sold. Browse the inventory for similar options.
               </p>
             ) : !car.is_available ? (
-              <p className="mt-5 rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-                This vehicle is currently unavailable. You can still send an enquiry.
+              <p className="mt-5 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-foreground">
+                This vehicle is currently reserved. You can still message us to be notified if it becomes available.
               </p>
             ) : null}
 
             <div className="mt-6 flex flex-col gap-3">
               <SidebarDirectContact car={car} />
-              <TestDriveDialog carId={car.id} carTitle={title} disabled={car.is_sold} />
+              <TestDriveDialog
+                carId={car.id}
+                carTitle={title}
+                carPrice={car.price}
+                carCurrency={car.currency}
+                sellerPhone={sellerPhone}
+                adminPhone={adminPhone}
+                disabled={car.is_sold}
+              />
               <FavouriteButton carId={car.id} variant="full" className="w-full" />
             </div>
           </div>
         </aside>
+      </div>
+
+      {/* Mobile 1-Tap Sticky Quick Contact Bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 p-3 backdrop-blur-md md:hidden">
+        <div className="mx-auto grid max-w-lg grid-cols-3 gap-2">
+          <Button asChild size="sm" className="h-10 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
+            <a href={`tel:${normalizeKenyaPhone(primaryContactPhone)}`}>
+              <Phone className="size-3.5" aria-hidden="true" />
+              <span>Call</span>
+            </a>
+          </Button>
+          <Button
+            asChild
+            size="sm"
+            variant="outline"
+            className="h-10 gap-1.5 border-emerald-600/30 text-emerald-700 dark:text-emerald-400"
+          >
+            <a href={mobileWhatsApp} target="_blank" rel="noopener noreferrer">
+              <MessageCircle className="size-3.5" aria-hidden="true" />
+              <span>WhatsApp</span>
+            </a>
+          </Button>
+          <TestDriveDialog
+            carId={car.id}
+            carTitle={title}
+            carPrice={car.price}
+            carCurrency={car.currency}
+            sellerPhone={sellerPhone}
+            adminPhone={adminPhone}
+            disabled={car.is_sold}
+            trigger={
+              <Button size="sm" variant="secondary" disabled={car.is_sold} className="h-10 gap-1.5">
+                <CalendarClock className="size-3.5" aria-hidden="true" />
+                <span>Test Drive</span>
+              </Button>
+            }
+          />
+        </div>
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ from flask import current_app
 from .errors import APIError
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB per image
 
 
 def allowed_file(filename: str) -> bool:
@@ -89,9 +90,23 @@ def ensure_supabase_bucket() -> dict:
 def save_image(file) -> str:
     """Save an uploaded FileStorage to Supabase Storage (if configured) or local disk."""
     if not file or not file.filename:
-        raise APIError("Empty file", status_code=400)
+        raise APIError("Empty file uploaded. Please select a valid image.", status_code=400)
     if not allowed_file(file.filename):
-        raise APIError(f"Unsupported file type: {file.filename}", status_code=400)
+        raise APIError(
+            f'Unsupported file type for "{file.filename}". Allowed: PNG, JPG, JPEG, WebP, GIF.',
+            status_code=400,
+        )
+
+    file.stream.seek(0)
+    raw_bytes = file.read()
+    if not raw_bytes:
+        raise APIError(f'Image "{file.filename}" is empty (0 bytes).', status_code=400)
+    if len(raw_bytes) > MAX_IMAGE_BYTES:
+        size_mb = len(raw_bytes) / (1024 * 1024)
+        raise APIError(
+            f'Image "{file.filename}" is too large ({size_mb:.1f} MB). Maximum allowed size is 5 MB per photo.',
+            status_code=400,
+        )
 
     ext = file.filename.rsplit(".", 1)[1].lower()
     filename = f"{uuid.uuid4().hex}.{ext}"
@@ -106,11 +121,10 @@ def save_image(file) -> str:
             or mimetypes.guess_type(filename)[0]
             or "application/octet-stream"
         )
-        file.stream.seek(0)
         upload_url = f"{supabase_url}/storage/v1/object/{bucket}/{object_path}"
         req = urllib.request.Request(
             upload_url,
-            data=file.read(),
+            data=raw_bytes,
             headers={
                 "Authorization": f"Bearer {service_key}",
                 "apikey": service_key,
@@ -129,10 +143,9 @@ def save_image(file) -> str:
         except urllib.error.HTTPError as exc:
             if exc.code in (400, 404):
                 ensure_supabase_bucket()
-                file.stream.seek(0)
                 retry_req = urllib.request.Request(
                     upload_url,
-                    data=file.read(),
+                    data=raw_bytes,
                     headers={
                         "Authorization": f"Bearer {service_key}",
                         "apikey": service_key,
@@ -160,7 +173,8 @@ def save_image(file) -> str:
 
     upload_dir = current_app.config["UPLOAD_FOLDER"]
     os.makedirs(upload_dir, exist_ok=True)
-    file.save(os.path.join(upload_dir, filename))
+    with open(os.path.join(upload_dir, filename), "wb") as out_f:
+        out_f.write(raw_bytes)
 
     return f"uploads/cars/{filename}"
 

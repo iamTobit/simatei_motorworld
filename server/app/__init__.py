@@ -20,14 +20,17 @@ def create_app(config_name=None):
     migrate.init_app(app, db)
     jwt.init_app(app)
     cache.init_app(app)
-    cors_origins = app.config.get("CORS_ORIGINS", "*")
+    cors_origins = app.config.get("CORS_ORIGINS")
     cors.init_app(
         app,
+        supports_credentials=True,
         resources={
             r"/*": {
                 "origins": cors_origins,
                 "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-                "allow_headers": ["Content-Type", "Authorization"],
+                "allow_headers": ["Content-Type", "Authorization", "X-Requested-With"],
+                "expose_headers": ["Content-Type", "Authorization"],
+                "supports_credentials": True,
             }
         },
     )
@@ -65,39 +68,24 @@ def create_app(config_name=None):
 
     _db_ready = {"initialized": False}
 
-    def _ensure_db_initialized():
-        if _db_ready["initialized"] or not os.getenv("DATABASE_URL"):
+    def _ensure_engine_cc_column():
+        from sqlalchemy import inspect, text
+
+        inspector = inspect(db.engine)
+        if "cars" in inspector.get_table_names():
+            cols = {col["name"] for col in inspector.get_columns("cars")}
+            if "engine_cc" not in cols:
+                db.session.execute(text("ALTER TABLE cars ADD COLUMN engine_cc INTEGER"))
+                db.session.commit()
+
+    def _ensure_db_initialized(force: bool = False):
+        if (_db_ready["initialized"] and not force) or not app.config.get("SQLALCHEMY_DATABASE_URI"):
             return
         db.create_all()
-        from .accounts.models import User
-        from .inventory.models import Car, CarImage
+        _ensure_engine_cc_column()
+        from .seeds.catalog import ensure_seed_catalog
 
-        if User.query.count() == 0:
-            admin = User(name="Admin", email="admin@simat.com", role="admin", phone="0740892332")
-            admin.set_password("Admin123!")
-            seller = User(name="John Seller", email="seller@simat.com", role="user", phone="+254712345678")
-            seller.set_password("Seller123!")
-            db.session.add_all([admin, seller])
-            db.session.flush()
-            car = Car(
-                make="Toyota",
-                model="Land Cruiser Prado",
-                year=2020,
-                price=6500000,
-                condition="Used",
-                fuel_type="Petrol",
-                transmission="Automatic",
-                location="Nairobi",
-                description="Well maintained, one owner, full service history.",
-                seller_id=seller.id,
-            )
-            db.session.add(car)
-            db.session.flush()
-            db.session.add_all([
-                CarImage(url="https://images.pexels.com/photos/34166839/pexels-photo-34166839.jpeg", is_primary=True, car_id=car.id),
-                CarImage(url="https://images.pexels.com/photos/26442876/pexels-photo-26442876.jpeg", car_id=car.id),
-            ])
-            db.session.commit()
+        ensure_seed_catalog(min_vehicles=6)
         _db_ready["initialized"] = True
 
     @app.before_request
@@ -130,37 +118,8 @@ def create_app(config_name=None):
             try:
                 db.session.execute(text("SELECT 1"))
                 db_ok = True
-                db.create_all()
+                _ensure_db_initialized(force=True)
                 tables_initialized = True
-                from .accounts.models import User
-                from .inventory.models import Car, CarImage
-
-                if User.query.count() == 0:
-                    admin = User(name="Admin", email="admin@simat.com", role="admin", phone="0740892332")
-                    admin.set_password("Admin123!")
-                    seller = User(name="John Seller", email="seller@simat.com", role="user", phone="+254712345678")
-                    seller.set_password("Seller123!")
-                    db.session.add_all([admin, seller])
-                    db.session.flush()
-                    car = Car(
-                        make="Toyota",
-                        model="Land Cruiser Prado",
-                        year=2020,
-                        price=6500000,
-                        condition="Used",
-                        fuel_type="Petrol",
-                        transmission="Automatic",
-                        location="Nairobi",
-                        description="Well maintained, one owner, full service history.",
-                        seller_id=seller.id,
-                    )
-                    db.session.add(car)
-                    db.session.flush()
-                    db.session.add_all([
-                        CarImage(url="https://images.pexels.com/photos/34166839/pexels-photo-34166839.jpeg", is_primary=True, car_id=car.id),
-                        CarImage(url="https://images.pexels.com/photos/26442876/pexels-photo-26442876.jpeg", car_id=car.id),
-                    ])
-                    db.session.commit()
             except Exception as exc:
                 db.session.rollback()
                 db_error = str(exc)

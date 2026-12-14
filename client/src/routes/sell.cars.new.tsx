@@ -7,6 +7,7 @@ import { RequireAuth } from "@/components/common/guards";
 import { CarForm, emptyCarForm, type CarFormValues } from "@/components/common/CarForm";
 import * as carsApi from "@/lib/api/cars";
 import { errorMessage } from "@/lib/api/client";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/sell/cars/new")({
   head: () => ({
@@ -33,17 +34,25 @@ export const Route = createFileRoute("/sell/cars/new")({
 function NewCarPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [values, setValues] = useState<CarFormValues>(emptyCarForm());
+  const { user } = useAuth();
+  const [values, setValues] = useState<CarFormValues>(() => emptyCarForm(user?.phone ?? ""));
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const mutation = useMutation({
-    mutationFn: ({ payload, imageFiles }: { payload: carsApi.CarPayload; imageFiles: File[] }) =>
-      carsApi.createCar(payload, imageFiles),
+    mutationFn: ({ payload, imageFiles }: { payload: carsApi.CarPayload; imageFiles: File[] }) => {
+      setUploadProgress(5);
+      return carsApi.createCar(payload, imageFiles, (percent) => setUploadProgress(percent));
+    },
     onSuccess: (response) => {
+      setUploadProgress(null);
       toast.success("Listing published");
       void queryClient.invalidateQueries({ queryKey: ["cars"] });
       void navigate({ to: "/cars/$carId", params: { carId: String(response.car.id) } });
     },
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: (error) => {
+      setUploadProgress(null);
+      toast.error(errorMessage(error));
+    },
   });
 
   return (
@@ -67,6 +76,7 @@ function NewCarPage() {
           onChange={setValues}
           onSubmit={(payload, imageFiles) => mutation.mutate({ payload, imageFiles })}
           submitting={mutation.isPending}
+          uploadProgress={uploadProgress}
           error={mutation.error}
           submitLabel="Publish listing"
           secondaryAction={

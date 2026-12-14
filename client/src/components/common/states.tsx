@@ -1,18 +1,29 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, Inbox, Loader2 } from "lucide-react";
+import { AlertTriangle, Inbox, Loader2, MessageCircle, RefreshCw } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/lib/api/client";
+import { ApiError, errorMessage } from "@/lib/api/client";
+import { toWhatsAppUrl } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function CarCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <Skeleton className="aspect-[4/3] w-full rounded-none" />
-      <div className="space-y-3 p-4">
-        <Skeleton className="h-4 w-2/3" />
-        <Skeleton className="h-6 w-1/2" />
-        <Skeleton className="h-4 w-full" />
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-border/75 bg-card shadow-card">
+      <Skeleton className="aspect-[16/10] w-full rounded-none" />
+      <div className="space-y-3 p-4 sm:p-5">
+        <Skeleton className="h-5 w-28 rounded-full" />
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-7 w-1/2" />
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <Skeleton className="h-12 w-full rounded-lg" />
+          <Skeleton className="h-12 w-full rounded-lg" />
+          <Skeleton className="h-12 w-full rounded-lg" />
+          <Skeleton className="h-12 w-full rounded-lg" />
+        </div>
+        <div className="grid grid-cols-2 gap-2 border-t border-border/60 pt-3.5">
+          <Skeleton className="h-9 w-full rounded-lg" />
+          <Skeleton className="h-9 w-full rounded-lg" />
+        </div>
       </div>
     </div>
   );
@@ -20,7 +31,7 @@ export function CarCardSkeleton() {
 
 export function CarGridSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }).map((_, index) => (
         <CarCardSkeleton key={index} />
       ))}
@@ -50,7 +61,7 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card/40 px-6 py-16 text-center">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-6 py-14 text-center">
       <div className="mb-4 text-muted-foreground">
         {icon ?? <Inbox className="size-8" aria-hidden="true" />}
       </div>
@@ -72,21 +83,63 @@ export function ErrorState({
   onRetry?: () => void;
   className?: string;
 }) {
+  const isNetworkOrColdStart =
+    error instanceof ApiError && (error.status === 0 || error.status >= 502);
+
   return (
     <div
       role="alert"
       className={cn(
-        "rounded-lg border border-destructive/40 bg-destructive/10 p-6 text-center",
+        "rounded-2xl border p-6 sm:p-8 text-center",
+        isNetworkOrColdStart
+          ? "border-amber-500/30 bg-amber-500/5"
+          : "border-destructive/40 bg-destructive/10",
         className,
       )}
     >
-      <AlertTriangle className="mx-auto mb-3 size-7 text-destructive" aria-hidden="true" />
-      <p className="text-sm font-medium">{errorMessage(error)}</p>
-      {onRetry ? (
-        <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
-          Try again
+      <AlertTriangle
+        className={cn(
+          "mx-auto mb-3 size-7",
+          isNetworkOrColdStart ? "text-amber-600" : "text-destructive",
+        )}
+        aria-hidden="true"
+      />
+      <h3 className="text-base font-bold text-foreground">
+        {isNetworkOrColdStart
+          ? "Showroom inventory is waking up"
+          : "Unable to load this section right now"}
+      </h3>
+      <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
+        {isNetworkOrColdStart
+          ? "Our live vehicle database took a moment to respond. Tap retry to load our latest stock, or chat with our showroom team directly on WhatsApp."
+          : errorMessage(error)}
+      </p>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+        {onRetry ? (
+          <Button variant="default" size="sm" onClick={onRetry} className="gap-1.5">
+            <RefreshCw className="size-3.5" aria-hidden="true" />
+            <span>Retry now</span>
+          </Button>
+        ) : null}
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="gap-1.5 border-emerald-600/30 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400"
+        >
+          <a
+            href={toWhatsAppUrl(
+              "+254740892332",
+              "Hi Simatei Motorworld, please share your currently available vehicles.",
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle className="size-3.5" aria-hidden="true" />
+            <span>WhatsApp Showroom</span>
+          </a>
         </Button>
-      ) : null}
+      </div>
     </div>
   );
 }
@@ -102,7 +155,5 @@ export function FullPageLoader({ label = "Loading" }: { label?: string }) {
 
 export function FieldError({ messages }: { messages?: string[] | undefined }) {
   if (!messages || messages.length === 0) return null;
-  return (
-    <p className="mt-1.5 text-sm text-destructive">{messages.join(" ")}</p>
-  );
+  return <p className="mt-1.5 text-xs font-medium text-destructive">{messages.join(" ")}</p>;
 }

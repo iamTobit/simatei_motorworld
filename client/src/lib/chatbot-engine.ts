@@ -188,7 +188,7 @@ function extractPrice(message: string): { min?: number; max?: number } {
   const underMatch = lower.match(
     /(?:under|below|less than|max|up to|budget|within|<)\s*(?:kes|ksh)?\s*([0-9]+(?:\.[0-9]+)?)\s*(m|million|k)?/i,
   );
-  if (underMatch) {
+  if (underMatch && underMatch[1]) {
     const val = parseFloat(underMatch[1]);
     const unit = underMatch[2]?.toLowerCase();
     let max = val;
@@ -204,7 +204,7 @@ function extractPrice(message: string): { min?: number; max?: number } {
   const rangeMatch = lower.match(
     /([0-9]+(?:\.[0-9]+)?)\s*(m|million)?\s*(?:to|-|and)\s*([0-9]+(?:\.[0-9]+)?)\s*(m|million)/i,
   );
-  if (rangeMatch) {
+  if (rangeMatch && rangeMatch[1] && rangeMatch[3]) {
     const minVal = parseFloat(rangeMatch[1]);
     const maxVal = parseFloat(rangeMatch[3]);
     return {
@@ -215,7 +215,7 @@ function extractPrice(message: string): { min?: number; max?: number } {
 
   // Exact number like 1500000 or 2,000,000
   const rawNumMatch = lower.match(/(?:under|below)\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{6,8})/i);
-  if (rawNumMatch) {
+  if (rawNumMatch && rawNumMatch[1]) {
     const num = parseFloat(rawNumMatch[1].replace(/,/g, ""));
     if (!isNaN(num)) return { max: num };
   }

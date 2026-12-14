@@ -34,11 +34,15 @@ export function CarPhoto({
   if (!imageUrl || failed) {
     return (
       <div
-        className={cn("flex items-center justify-center bg-muted text-muted-foreground", className)}
+        className={cn(
+          "flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-muted via-muted/80 to-muted/50 text-muted-foreground select-none",
+          className,
+        )}
         role="img"
-        aria-label={`${alt} — image unavailable`}
+        aria-label={`${alt} — photo placeholder`}
       >
-        <CarIcon className="size-10 opacity-40" aria-hidden="true" />
+        <CarIcon className="size-9 opacity-35" aria-hidden="true" />
+        <span className="text-[11px] font-medium opacity-60">Simatei Motorworld</span>
       </div>
     );
   }
@@ -48,6 +52,7 @@ export function CarPhoto({
       src={imageUrl}
       alt={alt}
       loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className={cn("object-cover", className)}
     />

@@ -198,6 +198,7 @@ export function Chatbot() {
       }, 2500);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [isOpen]);
 
   // Scroll to bottom on new message
@@ -248,9 +249,9 @@ export function Chatbot() {
         sender: "bot",
         text: response.text,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        cars: response.cars,
-        suggestions: response.suggestions,
-        actionLink: response.actionLink,
+        ...(response.cars ? { cars: response.cars } : {}),
+        ...(response.suggestions ? { suggestions: response.suggestions } : {}),
+        ...(response.actionLink ? { actionLink: response.actionLink } : {}),
       };
 
       setMessages((prev) => [...prev, botMessage]);
@@ -296,8 +297,15 @@ export function Chatbot() {
     }
   }
 
+  const isCarDetailPage = currentPath.startsWith("/cars/") && currentPath !== "/cars";
+
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end pointer-events-none">
+    <div
+      className={cn(
+        "fixed right-4 sm:right-6 z-50 flex flex-col items-end pointer-events-none",
+        isCarDetailPage ? "bottom-20 md:bottom-6" : "bottom-4 sm:bottom-6",
+      )}
+    >
       {/* Floating Teaser Balloon */}
       {showTeaser && !isOpen ? (
         <div

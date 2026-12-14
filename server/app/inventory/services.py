@@ -26,7 +26,19 @@ def list_cars(filters: dict, page: int, limit: int):
     if filters.get("transmission"):
         query = query.filter(Car.transmission == filters["transmission"])
     if filters.get("condition"):
-        query = query.filter(Car.condition == filters["condition"])
+        cond = filters["condition"]
+        cond_aliases = {
+            "Kenyan Used": ["Kenyan Used", "Used"],
+            "Used": ["Used", "Kenyan Used"],
+            "Brand New": ["Brand New", "New"],
+            "New": ["New", "Brand New"],
+            "Foreign Used": ["Foreign Used", "Foreign Used / Ex-Japan"],
+        }
+        matches = cond_aliases.get(cond)
+        if matches:
+            query = query.filter(Car.condition.in_(matches))
+        else:
+            query = query.filter(Car.condition == cond)
     if filters.get("location"):
         query = query.filter(Car.location.ilike(f"%{filters['location']}%"))
     if filters.get("is_available") is not None:
@@ -34,7 +46,14 @@ def list_cars(filters: dict, page: int, limit: int):
     if filters.get("q"):
         term = f"%{filters['q']}%"
         query = query.filter(
-            or_(Car.description.ilike(term), Car.make.ilike(term), Car.model.ilike(term))
+            or_(
+                Car.description.ilike(term),
+                Car.make.ilike(term),
+                Car.model.ilike(term),
+                Car.location.ilike(term),
+                Car.fuel_type.ilike(term),
+                Car.condition.ilike(term),
+            )
         )
 
     sort_field = filters.get("sort_by", "created_at")
@@ -49,14 +68,32 @@ def list_cars(filters: dict, page: int, limit: int):
     return query.paginate(page=page, per_page=limit, error_out=False)
 
 
+def get_featured_cars(limit: int = 6):
+    """Return top featured available vehicles, falling back to recent listings if none are marked available."""
+    items = (
+        Car.query.filter_by(is_available=True, is_sold=False)
+        .order_by(Car.views.desc(), Car.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    if not items:
+        items = (
+            Car.query.filter_by(is_sold=False)
+            .order_by(Car.views.desc(), Car.created_at.desc())
+            .limit(limit)
+            .all()
+        )
+    if not items:
+        items = Car.query.order_by(Car.created_at.desc()).limit(limit).all()
+    return items
+
+
 def get_car_or_404(car_id: int) -> Car:
     car = Car.query.get(car_id)
     if not car:
         raise NotFoundError("Car not found")
     return car
 
-
-from ..common.uploads import save_image, delete_image
 
 def create_car(seller_id: int, image_files: list, data: dict) -> Car:
 
@@ -73,6 +110,7 @@ def create_car(seller_id: int, image_files: list, data: dict) -> Car:
                 CarImage(url=rel_path, is_primary=(i == 0), car_id=car.id)
             )
         db.session.commit()
+        cache.delete("car_filter_options")
     except Exception:
         db.session.rollback()
         for p in saved_paths:
@@ -152,6 +190,7 @@ def update_car(
     else:
         db.session.commit()
 
+    cache.delete("car_filter_options")
     return car
 
 
@@ -162,6 +201,7 @@ def delete_car(car: Car, actor):
     paths = [img.url for img in car.images]
     db.session.delete(car)
     db.session.commit()
+    cache.delete("car_filter_options")
     for p in paths:
         delete_image(p)
 
