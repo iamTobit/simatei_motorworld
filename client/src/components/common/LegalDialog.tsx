@@ -51,7 +51,8 @@ export function PrivacyPolicyContent() {
         </p>
         <ul className="list-disc pl-5 space-y-1">
           <li>
-            <strong className="text-foreground">Locations:</strong> Nairobi &amp; Eldoret, Kenya
+            <strong className="text-foreground">Registered Address:</strong> P.O. Box 181-00517,
+            Police Dog Unit Road, Lang&apos;ata, Nairobi, Kenya
           </li>
           <li>
             <strong className="text-foreground">Phone / WhatsApp:</strong>{" "}
