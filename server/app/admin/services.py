@@ -12,7 +12,6 @@ def dashboard_stats():
     sold_cars = Car.query.filter_by(is_sold=True).count()
     total_enquiries = Enquiry.query.count()
     pending_enquiries = Enquiry.query.filter_by(status="Pending").count()
-    total_users = db.session.query(func.count("users.id")).scalar()  # placeholder
 
     return {
         "total_cars": total_cars,
@@ -40,8 +39,9 @@ def popular_cars(limit=10):
     fav_car_ids = [row[0] for row in fav_counts]
     fav_cars = Car.query.filter(Car.id.in_(fav_car_ids)).all() if fav_car_ids else []
 
-    # Map fav counts to fav_cars so we know the exact count
+    # Map fav counts to fav_cars so we know the exact count and preserve descending rank
     fav_count_map = {row[0]: row[1] for row in fav_counts}
+    fav_cars.sort(key=lambda c: fav_count_map.get(c.id, 0), reverse=True)
 
     def serialize_car(car, extra_fields=None):
         data = car.to_dict(include_images=True)
@@ -68,7 +68,8 @@ def all_enquiries(page=1, limit=20):
         "enquiries": [enquiry.to_dict() for enquiry in pagination.items],
         "total": pagination.total,
         "pages": pagination.pages,
-        "current_page": pagination.page
+        "page": pagination.page,
+        "current_page": pagination.page,
     }
 
 
@@ -84,5 +85,6 @@ def all_test_drives(page=1, limit=20):
         "test_drives": [c.to_dict() for c in pagination.items],
         "total": pagination.total,
         "pages": pagination.pages,
-        "current_page": pagination.page
+        "page": pagination.page,
+        "current_page": pagination.page,
     }

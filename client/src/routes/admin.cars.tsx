@@ -43,7 +43,7 @@ function AdminCarsPage() {
           <CarGridSkeleton count={6} />
         ) : query.isError ? (
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        ) : query.data.cars.length === 0 ? (
+        ) : (query.data.cars ?? []).length === 0 ? (
           <EmptyState
             icon={<CarFront className="size-8" aria-hidden="true" />}
             title="No vehicles listed yet"
@@ -52,7 +52,7 @@ function AdminCarsPage() {
         ) : (
           <>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {query.data.cars.map((car) => (
+              {(query.data.cars ?? []).map((car) => (
                 <div key={car.id} className="space-y-2">
                   <CarCard car={car} />
                   <Button asChild variant="outline" size="sm" className="w-full">

@@ -71,6 +71,9 @@ def put_enquiry_status(enquiry_id):
 @enquiries_bp.post("/enquiries/<int:enquiry_id>/whatsapp")
 @login_required
 def enquiry_whatsapp(enquiry_id):
+    user = get_user_or_404(int(get_jwt_identity()))
     enquiry = get_enquiry_or_404(enquiry_id)
+    if user.role != "admin" and enquiry.user_id != user.id:
+        return jsonify(error="Forbidden"), 403
     link = generate_whatsapp(enquiry)
     return jsonify(whatsapp_url=link)

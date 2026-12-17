@@ -43,7 +43,7 @@ def list_users(page=1, limit=20):
     
     
 def get_user_details(actor: User, user_id: int) -> dict:
-    user = db.get_or_404(User, user_id, description=f"User with ID {user_id} not found")
+    user = get_user_or_404(user_id)
 
     return {
         "user": user.to_dict(),

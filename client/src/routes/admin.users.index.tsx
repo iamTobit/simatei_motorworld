@@ -31,7 +31,7 @@ import type { Role, User } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 
-export const Route = createFileRoute("/admin/users")({
+export const Route = createFileRoute("/admin/users/")({
   head: () => ({
     meta: [
       { title: "Users — Simatei Motorworld admin" },
@@ -82,7 +82,7 @@ function AdminUsersPage() {
           <RowsSkeleton rows={6} />
         ) : query.isError ? (
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        ) : query.data.users.length === 0 ? (
+        ) : (query.data.users ?? []).length === 0 ? (
           <EmptyState
             icon={<Users className="size-8" aria-hidden="true" />}
             title="No accounts to show"
@@ -103,7 +103,7 @@ function AdminUsersPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {query.data.users.map((user) => {
+                  {(query.data.users ?? []).map((user) => {
                     const isSelf = user.id === currentUser?.id;
                     const nextRole: Role = user.role === "admin" ? "user" : "admin";
                     return (

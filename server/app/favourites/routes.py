@@ -49,6 +49,6 @@ def list_favourites():
     favs = Favourite.query.filter_by(user_id=user.id).all()
     return jsonify(
         favourites=[
-            {**f.to_dict(), "car": f.car.to_dict()} for f in favs
+            {**f.to_dict(), "car": f.car.to_dict() if f.car else None} for f in favs
         ]
     )

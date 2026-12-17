@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SellRouteImport } from './routes/sell'
 import { Route as AccountIndexRouteImport } from './routes/account.index'
@@ -24,10 +25,10 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCarsRouteImport } from './routes/admin.cars'
 import { Route as AdminEnquiriesRouteImport } from './routes/admin.enquiries'
 import { Route as AdminTestDrivesRouteImport } from './routes/admin.test-drives'
-import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as CarsIndexRouteImport } from './routes/cars.index'
 import { Route as CarsCarIdRouteImport } from './routes/cars.$carId'
 import { Route as SellIndexRouteImport } from './routes/sell.index'
+import { Route as AdminUsersIndexRouteImport } from './routes/admin.users.index'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin.users.$userId'
 import { Route as SellCarsIndexRouteImport } from './routes/sell.cars.index'
 import { Route as SellCarsNewRouteImport } from './routes/sell.cars.new'
@@ -56,6 +57,11 @@ const InventoryRoute = InventoryRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -108,11 +114,6 @@ const AdminTestDrivesRoute = AdminTestDrivesRouteImport.update({
   path: '/test-drives',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminUsersRoute = AdminUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => AdminRoute,
-} as any)
 const CarsIndexRoute = CarsIndexRouteImport.update({
   id: '/cars/',
   path: '/cars/',
@@ -128,10 +129,15 @@ const SellIndexRoute = SellIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SellRoute,
 } as any)
+const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsersUserIdRoute = AdminUsersUserIdRouteImport.update({
-  id: '/$userId',
-  path: '/$userId',
-  getParentRoute: () => AdminUsersRoute,
+  id: '/users/$userId',
+  path: '/users/$userId',
+  getParentRoute: () => AdminRoute,
 } as any)
 const SellCarsIndexRoute = SellCarsIndexRouteImport.update({
   id: '/cars/',
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/inventory': typeof InventoryRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/sell': typeof SellRouteWithChildren
   '/account/enquiries': typeof AccountEnquiriesRoute
@@ -163,7 +170,6 @@ export interface FileRoutesByFullPath {
   '/admin/cars': typeof AdminCarsRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
   '/admin/test-drives': typeof AdminTestDrivesRoute
-  '/admin/users': typeof AdminUsersRouteWithChildren
   '/cars/$carId': typeof CarsCarIdRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/sell/': typeof SellIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/sell/cars/new': typeof SellCarsNewRoute
+  '/admin/users/': typeof AdminUsersIndexRoute
   '/sell/cars/': typeof SellCarsIndexRoute
   '/sell/cars/$carId/edit': typeof SellCarsCarIdEditRoute
 }
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/inventory': typeof InventoryRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/account/enquiries': typeof AccountEnquiriesRoute
   '/account/favourites': typeof AccountFavouritesRoute
@@ -185,7 +193,6 @@ export interface FileRoutesByTo {
   '/admin/cars': typeof AdminCarsRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
   '/admin/test-drives': typeof AdminTestDrivesRoute
-  '/admin/users': typeof AdminUsersRouteWithChildren
   '/cars/$carId': typeof CarsCarIdRoute
   '/account': typeof AccountIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -193,6 +200,7 @@ export interface FileRoutesByTo {
   '/sell': typeof SellIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/sell/cars/new': typeof SellCarsNewRoute
+  '/admin/users': typeof AdminUsersIndexRoute
   '/sell/cars': typeof SellCarsIndexRoute
   '/sell/cars/$carId/edit': typeof SellCarsCarIdEditRoute
 }
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/inventory': typeof InventoryRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/sell': typeof SellRouteWithChildren
   '/account/enquiries': typeof AccountEnquiriesRoute
@@ -211,7 +220,6 @@ export interface FileRoutesById {
   '/admin/cars': typeof AdminCarsRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
   '/admin/test-drives': typeof AdminTestDrivesRoute
-  '/admin/users': typeof AdminUsersRouteWithChildren
   '/cars/$carId': typeof CarsCarIdRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -219,6 +227,7 @@ export interface FileRoutesById {
   '/sell/': typeof SellIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/sell/cars/new': typeof SellCarsNewRoute
+  '/admin/users/': typeof AdminUsersIndexRoute
   '/sell/cars/': typeof SellCarsIndexRoute
   '/sell/cars/$carId/edit': typeof SellCarsCarIdEditRoute
 }
@@ -230,6 +239,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/inventory'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/sell'
     | '/account/enquiries'
@@ -238,7 +248,6 @@ export interface FileRouteTypes {
     | '/admin/cars'
     | '/admin/enquiries'
     | '/admin/test-drives'
-    | '/admin/users'
     | '/cars/$carId'
     | '/account/'
     | '/admin/'
@@ -246,6 +255,7 @@ export interface FileRouteTypes {
     | '/sell/'
     | '/admin/users/$userId'
     | '/sell/cars/new'
+    | '/admin/users/'
     | '/sell/cars/'
     | '/sell/cars/$carId/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -253,6 +263,7 @@ export interface FileRouteTypes {
     | '/'
     | '/inventory'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/account/enquiries'
     | '/account/favourites'
@@ -260,7 +271,6 @@ export interface FileRouteTypes {
     | '/admin/cars'
     | '/admin/enquiries'
     | '/admin/test-drives'
-    | '/admin/users'
     | '/cars/$carId'
     | '/account'
     | '/admin'
@@ -268,6 +278,7 @@ export interface FileRouteTypes {
     | '/sell'
     | '/admin/users/$userId'
     | '/sell/cars/new'
+    | '/admin/users'
     | '/sell/cars'
     | '/sell/cars/$carId/edit'
   id:
@@ -277,6 +288,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/inventory'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/sell'
     | '/account/enquiries'
@@ -285,7 +297,6 @@ export interface FileRouteTypes {
     | '/admin/cars'
     | '/admin/enquiries'
     | '/admin/test-drives'
-    | '/admin/users'
     | '/cars/$carId'
     | '/account/'
     | '/admin/'
@@ -293,6 +304,7 @@ export interface FileRouteTypes {
     | '/sell/'
     | '/admin/users/$userId'
     | '/sell/cars/new'
+    | '/admin/users/'
     | '/sell/cars/'
     | '/sell/cars/$carId/edit'
   fileRoutesById: FileRoutesById
@@ -303,6 +315,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   InventoryRoute: typeof InventoryRoute
   LoginRoute: typeof LoginRoute
+  PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   SellRoute: typeof SellRouteWithChildren
   CarsCarIdRoute: typeof CarsCarIdRoute
@@ -344,6 +357,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -416,13 +436,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTestDrivesRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/users': {
-      id: '/admin/users'
-      path: '/users'
-      fullPath: '/admin/users'
-      preLoaderRoute: typeof AdminUsersRouteImport
-      parentRoute: typeof AdminRoute
-    }
     '/cars/': {
       id: '/cars/'
       path: '/cars'
@@ -444,12 +457,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SellIndexRouteImport
       parentRoute: typeof SellRoute
     }
+    '/admin/users/': {
+      id: '/admin/users/'
+      path: '/users'
+      fullPath: '/admin/users/'
+      preLoaderRoute: typeof AdminUsersIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/users/$userId': {
       id: '/admin/users/$userId'
-      path: '/$userId'
+      path: '/users/$userId'
       fullPath: '/admin/users/$userId'
       preLoaderRoute: typeof AdminUsersUserIdRouteImport
-      parentRoute: typeof AdminUsersRoute
+      parentRoute: typeof AdminRoute
     }
     '/sell/cars/': {
       id: '/sell/cars/'
@@ -492,32 +512,22 @@ const AccountRouteChildren: AccountRouteChildren = {
 const AccountRouteWithChildren =
   AccountRoute._addFileChildren(AccountRouteChildren)
 
-interface AdminUsersRouteChildren {
-  AdminUsersUserIdRoute: typeof AdminUsersUserIdRoute
-}
-
-const AdminUsersRouteChildren: AdminUsersRouteChildren = {
-  AdminUsersUserIdRoute: AdminUsersUserIdRoute,
-}
-
-const AdminUsersRouteWithChildren = AdminUsersRoute._addFileChildren(
-  AdminUsersRouteChildren,
-)
-
 interface AdminRouteChildren {
   AdminCarsRoute: typeof AdminCarsRoute
   AdminEnquiriesRoute: typeof AdminEnquiriesRoute
   AdminTestDrivesRoute: typeof AdminTestDrivesRoute
-  AdminUsersRoute: typeof AdminUsersRouteWithChildren
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminUsersUserIdRoute: typeof AdminUsersUserIdRoute
+  AdminUsersIndexRoute: typeof AdminUsersIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminCarsRoute: AdminCarsRoute,
   AdminEnquiriesRoute: AdminEnquiriesRoute,
   AdminTestDrivesRoute: AdminTestDrivesRoute,
-  AdminUsersRoute: AdminUsersRouteWithChildren,
   AdminIndexRoute: AdminIndexRoute,
+  AdminUsersUserIdRoute: AdminUsersUserIdRoute,
+  AdminUsersIndexRoute: AdminUsersIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -544,6 +554,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   InventoryRoute: InventoryRoute,
   LoginRoute: LoginRoute,
+  PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   SellRoute: SellRouteWithChildren,
   CarsCarIdRoute: CarsCarIdRoute,

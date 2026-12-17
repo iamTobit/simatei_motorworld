@@ -136,7 +136,7 @@ function AdminOverviewPage() {
               title="Most Viewed Vehicles"
               subtitle="Vehicles capturing the highest buyer search attention"
               metricType="views"
-              cars={popular.data.most_viewed}
+              cars={popular.data.most_viewed ?? []}
               viewMode={viewMode}
             />
 
@@ -145,7 +145,7 @@ function AdminOverviewPage() {
               title="Most Favourited Vehicles"
               subtitle="Shortlisted vehicles saved by potential buyers for purchase"
               metricType="favourites"
-              cars={popular.data.most_favourited}
+              cars={popular.data.most_favourited ?? []}
               viewMode={viewMode}
             />
           </div>

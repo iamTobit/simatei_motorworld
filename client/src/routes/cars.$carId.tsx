@@ -85,7 +85,8 @@ function CarDetailPage() {
     );
   }
 
-  const car = query.data.car;
+  const car = query.data?.car;
+  if (!car) return <NotFound />;
   const title = `${car.year} ${car.make} ${car.model}`;
   const images = car.images ?? [];
   const ordered = [...images].sort(

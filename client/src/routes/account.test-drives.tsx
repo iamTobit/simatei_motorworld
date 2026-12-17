@@ -94,6 +94,7 @@ export function TestDriveRow({ testDrive }: { testDrive: TestDrive }) {
     onSuccess: () => {
       toast.success("Test drive status updated");
       void queryClient.invalidateQueries({ queryKey: ["test-drives"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "users", "detail"] });
     },
     onError: (error) => toast.error(errorMessage(error)),
   });

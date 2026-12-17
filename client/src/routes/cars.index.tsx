@@ -414,7 +414,7 @@ function CarsPage() {
             <CarGridSkeleton count={6} />
           ) : list.isError ? (
             <ErrorState error={list.error} onRetry={() => void list.refetch()} />
-          ) : list.data.cars.length === 0 ? (
+          ) : !Array.isArray(list.data?.cars) || list.data.cars.length === 0 ? (
             <EmptyState
               title="No vehicles match those filters"
               description="Try widening your price or year range, or clear the filters to see everything available."

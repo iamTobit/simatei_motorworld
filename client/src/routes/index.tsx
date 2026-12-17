@@ -239,7 +239,7 @@ function HomePage() {
             <CarGridSkeleton count={6} />
           ) : featured.isError ? (
             <ErrorState error={featured.error} onRetry={() => void featured.refetch()} />
-          ) : featured.data.cars.length === 0 ? (
+          ) : !Array.isArray(featured.data?.cars) || featured.data.cars.length === 0 ? (
             <EmptyState
               title="No vehicles listed yet"
               description="Inventory will appear here as soon as sellers publish their vehicles."

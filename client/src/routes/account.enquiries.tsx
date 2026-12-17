@@ -101,6 +101,9 @@ export function EnquiryRow({ enquiry }: { enquiry: Enquiry }) {
     onSuccess: () => {
       toast.success("Enquiry status updated");
       void queryClient.invalidateQueries({ queryKey: ["enquiries"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "enquiries"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "analytics"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "users", "detail"] });
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
