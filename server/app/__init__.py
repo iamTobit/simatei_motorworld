@@ -87,9 +87,10 @@ def create_app(config_name=None):
             return
         db.create_all()
         _ensure_engine_cc_column()
-        from .seeds.catalog import ensure_seed_catalog
+        if os.getenv("AUTO_SEED_CATALOG", "").lower() == "true":
+            from .seeds.catalog import ensure_seed_catalog
 
-        ensure_seed_catalog(min_vehicles=6)
+            ensure_seed_catalog(min_vehicles=6)
         _db_ready["initialized"] = True
 
     @app.before_request

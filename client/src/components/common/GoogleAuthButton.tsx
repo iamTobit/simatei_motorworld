@@ -142,27 +142,35 @@ export function GoogleAuthButton({
     }
   }
 
-  // Load Google Identity Services script if client ID is set
-  useEffect(() => {
-    if (!clientId) return;
-
-    const existingScript = document.getElementById("google-gsi-client");
-    if (!existingScript) {
+  // Ensure Google Identity Services script is loaded
+  function ensureGsiLoaded(): Promise<boolean> {
+    if (window.google?.accounts?.oauth2 || window.google?.accounts?.id) {
+      return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+      const existing = document.getElementById("google-gsi-client") as HTMLScriptElement | null;
+      if (existing) {
+        existing.addEventListener("load", () => resolve(Boolean(window.google?.accounts)), { once: true });
+        existing.addEventListener("error", () => resolve(false), { once: true });
+        setTimeout(() => resolve(Boolean(window.google?.accounts)), 3500);
+        return;
+      }
       const script = document.createElement("script");
       script.id = "google-gsi-client";
       script.src = "https://accounts.google.com/gsi/client";
       script.async = true;
       script.defer = true;
-      script.onload = () => {
-        initGsi();
-      };
+      script.onload = () => resolve(Boolean(window.google?.accounts));
+      script.onerror = () => resolve(false);
       document.body.appendChild(script);
-    } else {
-      initGsi();
-    }
+    });
+  }
 
-    function initGsi() {
-      if (window.google?.accounts?.id) {
+  // Preload Google Identity Services script as soon as client ID is known
+  useEffect(() => {
+    if (!clientId) return;
+    void ensureGsiLoaded().then((ready) => {
+      if (ready && window.google?.accounts?.id) {
         window.google.accounts.id.initialize({
           client_id: clientId,
           callback: (response) => {
@@ -172,28 +180,59 @@ export function GoogleAuthButton({
           },
         });
       }
-    }
+    });
   }, [clientId]);
 
   async function handleClick() {
-    if (clientId && window.google?.accounts?.oauth2) {
-      const tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: "openid email profile",
-        callback: (response) => {
-          if (response.access_token) {
-            void handleGoogleSuccess({ access_token: response.access_token });
+    let activeClientId = clientId;
+    if (!activeClientId) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/config`);
+        if (res.ok) {
+          const data = (await res.json()) as { google_client_id?: string | null };
+          const fetched = (data?.google_client_id ?? "").trim();
+          if (fetched.endsWith(".apps.googleusercontent.com")) {
+            activeClientId = fetched;
+            setRuntimeClientId(fetched);
           }
-        },
-      });
-      tokenClient.requestAccessToken({ prompt: "select_account" });
-    } else if (clientId && window.google?.accounts?.id) {
-      // Trigger official Google One Tap prompt
-      window.google.accounts.id.prompt();
-    } else {
-      // Open simulated Google authentication dialog
-      setModalOpen(true);
+        }
+      } catch {
+        // Ignore config fetch errors
+      }
     }
+
+    if (activeClientId) {
+      setLoading(true);
+      const ready = await ensureGsiLoaded();
+      setLoading(false);
+
+      if (ready && window.google?.accounts?.oauth2) {
+        const tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: activeClientId,
+          scope: "openid email profile",
+          callback: (response) => {
+            if (response.access_token) {
+              void handleGoogleSuccess({ access_token: response.access_token });
+            }
+          },
+        });
+        tokenClient.requestAccessToken({ prompt: "select_account" });
+        return;
+      }
+
+      if (ready && window.google?.accounts?.id) {
+        window.google.accounts.id.prompt();
+        return;
+      }
+
+      toast.error(
+        "Google Sign-In could not load. Please disable any ad-blocker/tracker shield for this site and try again, or sign in with email.",
+      );
+      return;
+    }
+
+    // Only open simulated dialog in local dev when no Google Client ID is configured
+    setModalOpen(true);
   }
 
   // Submit through simulated / quick Google OAuth flow
