@@ -31,6 +31,7 @@ class LoginSchema(Schema):
 
 class GoogleAuthSchema(Schema):
     credential = fields.Str(allow_none=True)
+    access_token = fields.Str(allow_none=True)
     email = fields.Email(allow_none=True)
     name = fields.Str(allow_none=True)
     google_id = fields.Str(allow_none=True)
