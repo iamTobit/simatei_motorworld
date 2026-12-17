@@ -214,10 +214,157 @@ def create_app(config_name=None):
         )
         return Response(xml, mimetype="application/xml")
 
+    def _render_spa_html(index_file: str, path: str) -> str:
+        import html as html_lib
+        import re
+
+        with open(index_file, "r", encoding="utf-8") as fh:
+            doc = fh.read()
+
+        base = (app.config.get("APP_BASE_URL") or "https://www.simateimotorworld.com").rstrip("/")
+        clean_path = (path or "").strip("/")
+        canonical = f"{base}/{clean_path}" if clean_path else f"{base}/"
+        default_image = f"{base}/og-image.jpg"
+
+        route_meta = {
+            "": (
+                "Simatei Motorworld — Buy & Sell Verified Cars in Kenya",
+                "Buy and sell verified Foreign Used (Ex-Japan), Kenyan Used, and Brand New vehicles in Nairobi, Lang'ata, and across Kenya. Transparent KES pricing and instant WhatsApp enquiries.",
+            ),
+            "cars": (
+                "Vehicle Inventory — Cars for Sale in Kenya | Simatei Motorworld",
+                "Browse verified Foreign Used, Ex-Japan, and Kenyan Used cars for sale in Kenya. Filter by make, model, year, condition, and KES budget.",
+            ),
+            "inventory": (
+                "Vehicle Inventory — Cars for Sale in Kenya | Simatei Motorworld",
+                "Browse verified Foreign Used, Ex-Japan, and Kenyan Used cars for sale in Kenya. Filter by make, model, year, condition, and KES budget.",
+            ),
+            "sell": (
+                "Sell Your Car in Kenya — List Your Vehicle | Simatei Motorworld",
+                "List your vehicle directly with serious Kenyan buyers or get a fast showroom valuation from Simatei Motorworld in Nairobi.",
+            ),
+            "privacy": (
+                "Privacy Policy (Kenya DPA 2019) — Simatei Motorworld",
+                "Simatei Motorworld Privacy Policy aligned with the Kenya Data Protection Act, 2019 and ODPC guidelines.",
+            ),
+            "login": (
+                "Sign In — Simatei Motorworld",
+                "Sign in to manage your saved vehicles, enquiries, test-drive bookings, and car listings on Simatei Motorworld.",
+            ),
+            "register": (
+                "Create an Account — Simatei Motorworld",
+                "Create a free Simatei Motorworld account to save vehicles, book test drives, and list cars for sale in Kenya.",
+            ),
+        }
+
+        title, description = route_meta.get(clean_path, route_meta[""])
+        image_url = default_image
+
+        if clean_path == "inventory":
+            canonical = f"{base}/cars"
+
+        # Per-vehicle dynamic SEO + WhatsApp/social preview
+        car_match = re.match(r"^cars/(\d+)$", clean_path)
+        if car_match:
+            try:
+                from .inventory.models import Car
+
+                car = Car.query.get(int(car_match.group(1)))
+                if car:
+                    car_name = f"{car.year} {car.make} {car.model}"
+                    price_str = f"{car.currency or 'KES'} {int(car.price):,}"
+                    title = f"{car_name} for Sale ({price_str}) — Simatei Motorworld"
+                    parts = [
+                        f"{car_name} for {price_str}",
+                        car.condition,
+                        f"{car.mileage:,} km" if car.mileage else None,
+                        car.transmission,
+                        car.fuel_type,
+                        car.location or "Kenya",
+                    ]
+                    description = " · ".join(p for p in parts if p) + ". Book a test drive or enquire on WhatsApp."
+                    if car.images:
+                        primary = next((img for img in car.images if img.is_primary), car.images[0])
+                        if primary and primary.image_url:
+                            image_url = (
+                                primary.image_url
+                                if primary.image_url.startswith("http")
+                                else f"{base}{primary.image_url}"
+                            )
+            except Exception:
+                db.session.rollback()
+
+        esc_title = html_lib.escape(title, quote=True)
+        esc_desc = html_lib.escape(description, quote=True)
+        esc_canon = html_lib.escape(canonical, quote=True)
+        esc_img = html_lib.escape(image_url, quote=True)
+
+        doc = re.sub(r"<title>.*?</title>", lambda _: f"<title>{esc_title}</title>", doc, count=1, flags=re.S)
+        doc = re.sub(
+            r'<meta\s+name="description"\s+content="[^"]*"\s*/?>',
+            lambda _: f'<meta name="description" content="{esc_desc}" />',
+            doc,
+            count=1,
+            flags=re.S,
+        )
+        doc = re.sub(
+            r'<link\s+rel="canonical"\s+href="[^"]*"\s*/?>',
+            lambda _: f'<link rel="canonical" href="{esc_canon}" />',
+            doc,
+            count=1,
+        )
+        doc = re.sub(
+            r'<meta\s+property="og:url"\s+content="[^"]*"\s*/?>',
+            lambda _: f'<meta property="og:url" content="{esc_canon}" />',
+            doc,
+            count=1,
+        )
+        doc = re.sub(
+            r'<meta\s+property="og:title"\s+content="[^"]*"\s*/?>',
+            lambda _: f'<meta property="og:title" content="{esc_title}" />',
+            doc,
+            count=1,
+        )
+        doc = re.sub(
+            r'<meta\s+property="og:description"\s+content="[^"]*"\s*/?>',
+            lambda _: f'<meta property="og:description" content="{esc_desc}" />',
+            doc,
+            count=1,
+            flags=re.S,
+        )
+        doc = re.sub(
+            r'<meta\s+property="og:image"\s+content="[^"]*"\s*/?>',
+            lambda _: f'<meta property="og:image" content="{esc_img}" />',
+            doc,
+            count=1,
+        )
+        doc = re.sub(
+            r'<meta\s+name="twitter:title"\s+content="[^"]*"\s*/?>',
+            lambda _: f'<meta name="twitter:title" content="{esc_title}" />',
+            doc,
+            count=1,
+        )
+        doc = re.sub(
+            r'<meta\s+name="twitter:description"\s+content="[^"]*"\s*/?>',
+            lambda _: f'<meta name="twitter:description" content="{esc_desc}" />',
+            doc,
+            count=1,
+            flags=re.S,
+        )
+        doc = re.sub(
+            r'<meta\s+name="twitter:image"\s+content="[^"]*"\s*/?>',
+            lambda _: f'<meta name="twitter:image" content="{esc_img}" />',
+            doc,
+            count=1,
+        )
+        return doc
+
     # Serve compiled Vite SPA assets & catch-all fallback to index.html
     @app.route("/", defaults={"path": ""})
     @app.route("/<path:path>")
     def serve_spa(path):
+        from flask import Response
+
         if path == "api" or path.startswith("api/"):
             return jsonify(error="API endpoint not found"), 404
 
@@ -234,7 +381,8 @@ def create_app(config_name=None):
 
             index_file = os.path.join(real_dist, "index.html")
             if os.path.isfile(index_file):
-                resp = send_from_directory(real_dist, "index.html")
+                rendered = _render_spa_html(index_file, path)
+                resp = Response(rendered, mimetype="text/html")
                 resp.headers["Cache-Control"] = "no-cache"
                 return resp
 
