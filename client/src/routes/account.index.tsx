@@ -189,6 +189,14 @@ function ProfilePage() {
             <dd>{formatDate(user.created_at)}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Email status</dt>
+            <dd>
+              <Badge variant={user.email_verified === false ? "outline" : "secondary"}>
+                {user.email_verified === false ? "Unverified" : "Verified"}
+              </Badge>
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
             <dt className="text-muted-foreground">Standing</dt>
             <dd>{user.is_blocked ? "Blocked" : "Good standing"}</dd>
           </div>

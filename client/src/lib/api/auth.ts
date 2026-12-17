@@ -1,7 +1,17 @@
 import { apiRequest } from "./client";
 import type { User } from "./types";
 
-export type AuthResponse = { user: User; token: string };
+export type AuthResponse = {
+  user: User;
+  token: string;
+  requires_email_verification?: boolean;
+};
+
+export type RegisterResponse = {
+  user: User;
+  token: string | null;
+  requires_email_verification?: boolean;
+};
 
 export function register(payload: {
   name: string;
@@ -10,7 +20,7 @@ export function register(payload: {
   password: string;
   marketing_opt_in?: boolean;
 }) {
-  return apiRequest<AuthResponse>("/register", { method: "POST", body: payload });
+  return apiRequest<RegisterResponse>("/register", { method: "POST", body: payload });
 }
 
 export function login(payload: { email: string; password: string }) {
@@ -34,6 +44,13 @@ export function logout() {
 
 export function forgotPassword(email: string) {
   return apiRequest<{ message: string }>("/forgot-password", {
+    method: "POST",
+    body: { email },
+  });
+}
+
+export function resendVerification(email: string) {
+  return apiRequest<{ message: string }>("/resend-verification", {
     method: "POST",
     body: { email },
   });

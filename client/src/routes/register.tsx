@@ -55,6 +55,8 @@ function RegisterPage() {
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [verificationSentTo, setVerificationSentTo] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [touchedPassword, setTouchedPassword] = useState(false);
 
@@ -94,6 +96,11 @@ function RegisterPage() {
         password,
         marketing_opt_in: marketingOptIn,
       });
+      if (response.requires_email_verification || !response.token) {
+        setVerificationSentTo(response.user.email);
+        toast.success("Account created — please check your email to verify your address.");
+        return;
+      }
       setSession(response.user, response.token);
       toast.success("Account created — you're signed in");
       void navigate({ href: destination, replace: true });
@@ -105,6 +112,47 @@ function RegisterPage() {
   }
 
   const status = error instanceof ApiError ? error.status : null;
+
+  if (verificationSentTo) {
+    return (
+      <div className="mx-auto w-full max-w-md px-4 py-16">
+        <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-4">
+          <p className="eyebrow">Almost there</p>
+          <h1 className="text-2xl font-extrabold heading-xl">Check your email</h1>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            We sent a verification link to{" "}
+            <strong className="text-foreground break-all">{verificationSentTo}</strong>. Click the
+            link in your inbox to confirm your email and activate your Simatei Motorworld account.
+          </p>
+          <div className="pt-2 flex flex-col gap-2.5">
+            <Button asChild className="w-full">
+              <Link to="/login">Go to Sign in</Link>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={resending}
+              className="w-full"
+              onClick={async () => {
+                setResending(true);
+                try {
+                  const res = await authApi.resendVerification(verificationSentTo);
+                  toast.success(res.message);
+                } catch (caught) {
+                  toast.error(errorMessage(caught));
+                } finally {
+                  setResending(false);
+                }
+              }}
+            >
+              {resending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+              Resend verification email
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-16">

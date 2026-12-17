@@ -1,7 +1,8 @@
 from flask_jwt_extended import create_access_token
 from ..accounts.models import User
 from ..extensions import db
-from ..common.errors import ConflictError, UnauthorizedError
+from ..common.errors import ConflictError, ForbiddenError, UnauthorizedError
+from ..common.email import is_resend_configured, send_verification_email
 
 
 def register_user(data: dict) -> User:
@@ -15,12 +16,15 @@ def register_user(data: dict) -> User:
         email=data["email"].lower(),
         phone=data.get("phone"),
         role="user",
+        email_verified=False,
         marketing_opt_in=opt_in,
         marketing_consent_updated_at=datetime.utcnow() if opt_in else None,
     )
     user.set_password(data["password"])
     db.session.add(user)
     db.session.commit()
+    if is_resend_configured():
+        send_verification_email(user.id, user.email, user.name)
     return user
 
 
@@ -30,6 +34,10 @@ def authenticate(email: str, password: str) -> User:
         raise UnauthorizedError("Invalid credentials")
     if user.is_blocked:
         raise UnauthorizedError("Account blocked")
+    if is_resend_configured() and not user.email_verified:
+        raise ForbiddenError(
+            "Please verify your email address first. Check your inbox for the verification link."
+        )
     return user
 
 
@@ -93,8 +101,14 @@ def google_auth_user(data: dict) -> User:
     if user:
         if user.is_blocked:
             raise UnauthorizedError("Account blocked")
+        changed = False
+        if not user.email_verified:
+            user.email_verified = True
+            changed = True
         if name and (not user.name or user.name == "Google User"):
             user.name = name
+            changed = True
+        if changed:
             db.session.commit()
         return user
 
@@ -106,6 +120,7 @@ def google_auth_user(data: dict) -> User:
         email=email,
         phone=data.get("phone"),
         role="user",
+        email_verified=True,
     )
     new_user.set_password(random_password)
     db.session.add(new_user)

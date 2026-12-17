@@ -50,6 +50,7 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   const fieldErrors = fieldErrorsOf(error);
@@ -91,6 +92,8 @@ function LoginPage() {
   const status = error instanceof ApiError ? error.status : null;
   const blocked =
     error instanceof ApiError && /block/i.test(error.message) ? error.message : null;
+  const needsVerification =
+    error instanceof ApiError && status === 403 && /verify/i.test(error.message);
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-16">
@@ -102,10 +105,34 @@ function LoginPage() {
 
       {error && !blocked ? (
         <Alert variant="destructive" className="mt-6">
-          <AlertDescription>
-            {status === 401
-              ? "Those credentials don't match an account. Check your email and password."
-              : errorMessage(error)}
+          <AlertDescription className="space-y-2">
+            <p>
+              {status === 401
+                ? "Those credentials don't match an account. Check your email and password."
+                : errorMessage(error)}
+            </p>
+            {needsVerification && email.trim() ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={resending}
+                onClick={async () => {
+                  setResending(true);
+                  try {
+                    const res = await authApi.resendVerification(email.trim());
+                    toast.success(res.message);
+                  } catch (caught) {
+                    toast.error(errorMessage(caught));
+                  } finally {
+                    setResending(false);
+                  }
+                }}
+              >
+                {resending ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
+                Resend verification email
+              </Button>
+            ) : null}
           </AlertDescription>
         </Alert>
       ) : null}

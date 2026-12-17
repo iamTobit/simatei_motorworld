@@ -8,6 +8,7 @@ class UserSchema(Schema):
     phone = fields.Str(allow_none=True, validate=validate.Length(max=20))
     role = fields.Str(dump_only=True)
     is_blocked = fields.Bool(dump_only=True)
+    email_verified = fields.Bool(dump_only=True)
     marketing_opt_in = fields.Bool(dump_only=True)
     marketing_consent_updated_at = fields.DateTime(dump_only=True, allow_none=True)
     created_at = fields.DateTime(dump_only=True)

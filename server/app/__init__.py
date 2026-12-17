@@ -94,6 +94,11 @@ def create_app(config_name=None):
                     text("ALTER TABLE users ADD COLUMN marketing_consent_updated_at TIMESTAMP")
                 )
                 db.session.commit()
+            if "email_verified" not in user_cols:
+                db.session.execute(
+                    text("ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT TRUE")
+                )
+                db.session.commit()
 
     def _ensure_db_initialized(force: bool = False):
         if (_db_ready["initialized"] and not force) or not app.config.get("SQLALCHEMY_DATABASE_URI"):
