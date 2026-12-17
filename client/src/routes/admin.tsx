@@ -16,6 +16,7 @@ const tabs = [
   { to: "/admin/cars", label: "Vehicles" },
   { to: "/admin/enquiries", label: "Enquiries" },
   { to: "/admin/test-drives", label: "Test drives" },
+  { to: "/admin/marketing", label: "Marketing" },
 ] as const;
 
 function AdminLayout() {

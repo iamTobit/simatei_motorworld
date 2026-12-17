@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ErrorState, FieldError, RowsSkeleton } from "@/components/common/states";
 import * as authApi from "@/lib/api/auth";
@@ -33,6 +34,7 @@ function ProfilePage() {
   const { setUser } = useAuth();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   const profile = useQuery({
@@ -44,6 +46,7 @@ function ProfilePage() {
     if (profile.data) {
       setName(profile.data.user.name);
       setPhone(profile.data.user.phone ?? "");
+      setMarketingOptIn(Boolean(profile.data.user.marketing_opt_in));
       setUser(profile.data.user);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -51,7 +54,11 @@ function ProfilePage() {
 
   const mutation = useMutation({
     mutationFn: () =>
-      authApi.updateProfile({ name: name.trim(), phone: phone.trim() ? phone.trim() : null }),
+      authApi.updateProfile({
+        name: name.trim(),
+        phone: phone.trim() ? phone.trim() : null,
+        marketing_opt_in: marketingOptIn,
+      }),
     onSuccess: (response) => {
       setError(null);
       setUser(response.user);
@@ -132,6 +139,31 @@ function ProfilePage() {
           <div>
             <Label htmlFor="profile-email">Email</Label>
             <Input id="profile-email" value={user.email} readOnly disabled className="mt-1.5" />
+          </div>
+
+          <div className="rounded-lg border border-border bg-muted/30 p-4">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <Label htmlFor="profile-marketing" className="text-sm font-semibold">
+                  Promotional &amp; New Arrival Emails
+                </Label>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Receive new vehicle arrivals and financing offers from Simatei Motorworld. You
+                  can opt out anytime at no cost (Kenya Data Protection Act, Section 37).
+                </p>
+                {user.marketing_consent_updated_at ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    Preference last updated: {formatDate(user.marketing_consent_updated_at)}
+                  </p>
+                ) : null}
+              </div>
+              <Switch
+                id="profile-marketing"
+                checked={marketingOptIn}
+                onCheckedChange={setMarketingOptIn}
+                aria-label="Toggle promotional and new arrival emails"
+              />
+            </div>
           </div>
 
           <Button type="submit" disabled={mutation.isPending}>

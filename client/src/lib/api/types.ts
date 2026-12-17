@@ -7,6 +7,8 @@ export type User = {
   phone: string | null;
   role: Role;
   is_blocked: boolean;
+  marketing_opt_in?: boolean;
+  marketing_consent_updated_at?: string | null;
   created_at: string;
 };
 

@@ -5,13 +5,18 @@ from ..common.errors import ConflictError, UnauthorizedError
 
 
 def register_user(data: dict) -> User:
+    from datetime import datetime
+
     if User.query.filter_by(email=data["email"].lower()).first():
         raise ConflictError("Email already registered")
+    opt_in = bool(data.get("marketing_opt_in", False))
     user = User(
         name=data["name"],
         email=data["email"].lower(),
         phone=data.get("phone"),
         role="user",
+        marketing_opt_in=opt_in,
+        marketing_consent_updated_at=datetime.utcnow() if opt_in else None,
     )
     user.set_password(data["password"])
     db.session.add(user)

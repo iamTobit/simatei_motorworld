@@ -60,3 +60,45 @@ export function listAllTestDrives(params: { page?: number; limit?: number } = {}
     params,
   });
 }
+
+export type MarketingSubscriber = {
+  id: number;
+  name: string;
+  email: string;
+  marketing_consent_updated_at: string | null;
+};
+
+export type MarketingSubscribersResponse = {
+  resend_configured: boolean;
+  total_users: number;
+  opted_in_count: number;
+  subscribers: MarketingSubscriber[];
+};
+
+export function getMarketingSubscribers() {
+  return apiRequest<MarketingSubscribersResponse>("/admin/marketing/subscribers", {
+    auth: true,
+  });
+}
+
+export type MarketingBroadcastResult = {
+  message: string;
+  sent: number;
+  failed: number;
+  total_opted_in: number;
+  errors: string[];
+};
+
+export function sendMarketingBroadcast(payload: {
+  subject: string;
+  headline: string;
+  message: string;
+  cta_label?: string;
+  cta_url?: string;
+}) {
+  return apiRequest<MarketingBroadcastResult>("/admin/marketing/broadcast", {
+    method: "POST",
+    body: payload,
+    auth: true,
+  });
+}

@@ -52,6 +52,7 @@ function RegisterPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -91,6 +92,7 @@ function RegisterPage() {
         email: email.trim(),
         phone: phone.trim() ? phone.trim() : null,
         password,
+        marketing_opt_in: marketingOptIn,
       });
       setSession(response.user, response.token);
       toast.success("Account created — you're signed in");
@@ -220,6 +222,22 @@ function RegisterPage() {
             </p>
           )}
           <FieldError messages={fieldErrors["password"]} />
+        </div>
+
+        <div className="rounded-lg border border-border bg-muted/30 p-3.5">
+          <label className="flex items-start gap-2.5 cursor-pointer text-xs leading-relaxed text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={marketingOptIn}
+              onChange={(event) => setMarketingOptIn(event.target.checked)}
+              className="mt-0.5 size-4 rounded border-border accent-[#DC2626]"
+            />
+            <span>
+              <strong className="text-foreground">Optional email updates:</strong> Send me new
+              vehicle arrivals and financing offers from Simatei Motorworld. You can opt out
+              anytime in 1 click at no cost.
+            </span>
+          </label>
         </div>
 
         <Button type="submit" className="w-full" disabled={pending}>

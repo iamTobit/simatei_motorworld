@@ -76,10 +76,23 @@ def create_app(config_name=None):
         from sqlalchemy import inspect, text
 
         inspector = inspect(db.engine)
-        if "cars" in inspector.get_table_names():
+        tables = set(inspector.get_table_names())
+        if "cars" in tables:
             cols = {col["name"] for col in inspector.get_columns("cars")}
             if "engine_cc" not in cols:
                 db.session.execute(text("ALTER TABLE cars ADD COLUMN engine_cc INTEGER"))
+                db.session.commit()
+        if "users" in tables:
+            user_cols = {col["name"] for col in inspector.get_columns("users")}
+            if "marketing_opt_in" not in user_cols:
+                db.session.execute(
+                    text("ALTER TABLE users ADD COLUMN marketing_opt_in BOOLEAN NOT NULL DEFAULT FALSE")
+                )
+                db.session.commit()
+            if "marketing_consent_updated_at" not in user_cols:
+                db.session.execute(
+                    text("ALTER TABLE users ADD COLUMN marketing_consent_updated_at TIMESTAMP")
+                )
                 db.session.commit()
 
     def _ensure_db_initialized(force: bool = False):

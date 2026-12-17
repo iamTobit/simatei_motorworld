@@ -13,6 +13,8 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), default="user", nullable=False)  # user | admin
     is_blocked = db.Column(db.Boolean, default=False, nullable=False)
+    marketing_opt_in = db.Column(db.Boolean, default=False, nullable=False)
+    marketing_consent_updated_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(
         db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
@@ -50,6 +52,12 @@ class User(db.Model):
             "phone": self.phone,
             "role": self.role,
             "is_blocked": self.is_blocked,
+            "marketing_opt_in": bool(self.marketing_opt_in),
+            "marketing_consent_updated_at": (
+                self.marketing_consent_updated_at.isoformat()
+                if self.marketing_consent_updated_at
+                else None
+            ),
             "created_at": self.created_at.isoformat(),
         }
 

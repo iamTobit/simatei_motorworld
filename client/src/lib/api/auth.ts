@@ -8,6 +8,7 @@ export function register(payload: {
   email: string;
   phone?: string | null;
   password: string;
+  marketing_opt_in?: boolean;
 }) {
   return apiRequest<AuthResponse>("/register", { method: "POST", body: payload });
 }
@@ -42,6 +43,10 @@ export function getProfile() {
   return apiRequest<{ user: User }>("/profile", { auth: true });
 }
 
-export function updateProfile(payload: { name?: string; phone?: string | null }) {
+export function updateProfile(payload: {
+  name?: string;
+  phone?: string | null;
+  marketing_opt_in?: boolean;
+}) {
   return apiRequest<{ user: User }>("/profile", { method: "PUT", body: payload, auth: true });
 }

@@ -10,6 +10,7 @@ class RegisterSchema(Schema):
     email = fields.Email(required=True)
     phone = fields.Str(allow_none=True)
     password = fields.Str(required=True, load_only=True)
+    marketing_opt_in = fields.Bool(load_default=False)
 
     @validates("phone")
     def validate_phone(self, value, **kwargs):

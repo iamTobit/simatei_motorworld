@@ -15,10 +15,17 @@ def get_user_or_404(user_id: int) -> User:
 
 
 def update_profile(user: User, data: dict) -> User:
+    from datetime import datetime
+
     if "name" in data and data["name"]:
         user.name = data["name"]
     if "phone" in data:
         user.phone = data["phone"]
+    if "marketing_opt_in" in data:
+        new_opt_in = bool(data["marketing_opt_in"])
+        if bool(user.marketing_opt_in) != new_opt_in or user.marketing_consent_updated_at is None:
+            user.marketing_opt_in = new_opt_in
+            user.marketing_consent_updated_at = datetime.utcnow()
     from ..extensions import db
 
     db.session.commit()

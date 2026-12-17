@@ -24,6 +24,7 @@ import { Route as AccountTestDrivesRouteImport } from './routes/account.test-dri
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCarsRouteImport } from './routes/admin.cars'
 import { Route as AdminEnquiriesRouteImport } from './routes/admin.enquiries'
+import { Route as AdminMarketingRouteImport } from './routes/admin.marketing'
 import { Route as AdminTestDrivesRouteImport } from './routes/admin.test-drives'
 import { Route as CarsIndexRouteImport } from './routes/cars.index'
 import { Route as CarsCarIdRouteImport } from './routes/cars.$carId'
@@ -109,6 +110,11 @@ const AdminEnquiriesRoute = AdminEnquiriesRouteImport.update({
   path: '/enquiries',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminMarketingRoute = AdminMarketingRouteImport.update({
+  id: '/marketing',
+  path: '/marketing',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminTestDrivesRoute = AdminTestDrivesRouteImport.update({
   id: '/test-drives',
   path: '/test-drives',
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/account/test-drives': typeof AccountTestDrivesRoute
   '/admin/cars': typeof AdminCarsRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
+  '/admin/marketing': typeof AdminMarketingRoute
   '/admin/test-drives': typeof AdminTestDrivesRoute
   '/cars/$carId': typeof CarsCarIdRoute
   '/account/': typeof AccountIndexRoute
@@ -192,6 +199,7 @@ export interface FileRoutesByTo {
   '/account/test-drives': typeof AccountTestDrivesRoute
   '/admin/cars': typeof AdminCarsRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
+  '/admin/marketing': typeof AdminMarketingRoute
   '/admin/test-drives': typeof AdminTestDrivesRoute
   '/cars/$carId': typeof CarsCarIdRoute
   '/account': typeof AccountIndexRoute
@@ -219,6 +227,7 @@ export interface FileRoutesById {
   '/account/test-drives': typeof AccountTestDrivesRoute
   '/admin/cars': typeof AdminCarsRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
+  '/admin/marketing': typeof AdminMarketingRoute
   '/admin/test-drives': typeof AdminTestDrivesRoute
   '/cars/$carId': typeof CarsCarIdRoute
   '/account/': typeof AccountIndexRoute
@@ -247,6 +256,7 @@ export interface FileRouteTypes {
     | '/account/test-drives'
     | '/admin/cars'
     | '/admin/enquiries'
+    | '/admin/marketing'
     | '/admin/test-drives'
     | '/cars/$carId'
     | '/account/'
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/account/test-drives'
     | '/admin/cars'
     | '/admin/enquiries'
+    | '/admin/marketing'
     | '/admin/test-drives'
     | '/cars/$carId'
     | '/account'
@@ -296,6 +307,7 @@ export interface FileRouteTypes {
     | '/account/test-drives'
     | '/admin/cars'
     | '/admin/enquiries'
+    | '/admin/marketing'
     | '/admin/test-drives'
     | '/cars/$carId'
     | '/account/'
@@ -429,6 +441,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminEnquiriesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/marketing': {
+      id: '/admin/marketing'
+      path: '/marketing'
+      fullPath: '/admin/marketing'
+      preLoaderRoute: typeof AdminMarketingRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/test-drives': {
       id: '/admin/test-drives'
       path: '/test-drives'
@@ -515,6 +534,7 @@ const AccountRouteWithChildren =
 interface AdminRouteChildren {
   AdminCarsRoute: typeof AdminCarsRoute
   AdminEnquiriesRoute: typeof AdminEnquiriesRoute
+  AdminMarketingRoute: typeof AdminMarketingRoute
   AdminTestDrivesRoute: typeof AdminTestDrivesRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminUsersUserIdRoute: typeof AdminUsersUserIdRoute
@@ -524,6 +544,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminCarsRoute: AdminCarsRoute,
   AdminEnquiriesRoute: AdminEnquiriesRoute,
+  AdminMarketingRoute: AdminMarketingRoute,
   AdminTestDrivesRoute: AdminTestDrivesRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminUsersUserIdRoute: AdminUsersUserIdRoute,
