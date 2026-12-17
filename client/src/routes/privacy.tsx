@@ -6,17 +6,17 @@ import { PrivacyPolicyContent } from "@/components/common/LegalDialog";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy (ODPC Compliant) — Simatei Motorworld" },
+      { title: "Privacy Policy — Simatei Motorworld" },
       {
         name: "description",
         content:
-          "ODPC-compliant Privacy Notice for Simatei Motorworld Internal under the Kenya Data Protection Act, 2019.",
+          "Privacy Policy for Simatei Motorworld under the Kenya Data Protection Act, 2019 (Cap. 411C).",
       },
       { property: "og:title", content: "Privacy Policy — Simatei Motorworld" },
       {
         property: "og:description",
         content:
-          "ODPC-compliant Privacy Notice for Simatei Motorworld Internal under the Kenya Data Protection Act, 2019.",
+          "Privacy Policy for Simatei Motorworld under the Kenya Data Protection Act, 2019 (Cap. 411C).",
       },
     ],
   }),

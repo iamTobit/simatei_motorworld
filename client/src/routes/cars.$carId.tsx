@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Calendar,
@@ -35,6 +35,7 @@ import {
   formatNumber,
   formatPrice,
   normalizeKenyaPhone,
+  primaryImageUrl,
   toWhatsAppUrl,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -71,6 +72,61 @@ function CarDetailPage() {
   });
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const loadedCar = query.data?.car;
+
+  useEffect(() => {
+    if (!loadedCar) return;
+    const carTitle = `${loadedCar.year} ${loadedCar.make} ${loadedCar.model}`;
+    const priceLabel = formatPrice(loadedCar.price, loadedCar.currency);
+    const prevTitle = document.title;
+    document.title = `${carTitle} for Sale (${priceLabel}) — Simatei Motorworld`;
+
+    const primaryImg = primaryImageUrl(loadedCar.images);
+
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "Car",
+      name: carTitle,
+      brand: { "@type": "Brand", name: loadedCar.make },
+      model: loadedCar.model,
+      vehicleModelDate: String(loadedCar.year),
+      fuelType: loadedCar.fuel_type,
+      vehicleTransmission: loadedCar.transmission,
+      mileageFromOdometer: {
+        "@type": "QuantitativeValue",
+        value: loadedCar.mileage,
+        unitCode: "KMT",
+      },
+      itemCondition:
+        loadedCar.condition === "Brand New"
+          ? "https://schema.org/NewCondition"
+          : "https://schema.org/UsedCondition",
+      ...(primaryImg ? { image: primaryImg } : {}),
+      ...(loadedCar.description ? { description: loadedCar.description } : {}),
+      offers: {
+        "@type": "Offer",
+        priceCurrency: loadedCar.currency || "KES",
+        price: loadedCar.price,
+        availability: loadedCar.is_sold
+          ? "https://schema.org/SoldOut"
+          : loadedCar.is_available
+            ? "https://schema.org/InStock"
+            : "https://schema.org/LimitedAvailability",
+        url: `https://www.simateimotorworld.com/cars/${loadedCar.id}`,
+      },
+    };
+
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.id = "car-detail-jsonld";
+    script.textContent = JSON.stringify(jsonLd);
+    document.head.appendChild(script);
+
+    return () => {
+      document.title = prevTitle;
+      script.remove();
+    };
+  }, [loadedCar]);
 
   if (!Number.isFinite(numericId)) {
     return <NotFound />;

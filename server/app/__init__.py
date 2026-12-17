@@ -146,6 +146,60 @@ def create_app(config_name=None):
             supabase_storage=storage_info,
         )
 
+    @app.get("/sitemap.xml")
+    def sitemap_xml():
+        from flask import Response
+        from .inventory.models import Car
+
+        base = (app.config.get("APP_BASE_URL") or "https://www.simateimotorworld.com").rstrip("/")
+        static_paths = [
+            ("/", "daily", "1.0"),
+            ("/cars", "daily", "0.9"),
+            ("/sell", "weekly", "0.8"),
+            ("/privacy", "monthly", "0.3"),
+        ]
+        entries = []
+        for path, changefreq, priority in static_paths:
+            entries.append(
+                f"  <url>\n"
+                f"    <loc>{base}{path}</loc>\n"
+                f"    <changefreq>{changefreq}</changefreq>\n"
+                f"    <priority>{priority}</priority>\n"
+                f"  </url>"
+            )
+
+        try:
+            cars = (
+                Car.query.filter_by(is_available=True)
+                .order_by(Car.created_at.desc())
+                .limit(500)
+                .all()
+            )
+            for car in cars:
+                lastmod = (car.updated_at or car.created_at)
+                lastmod_tag = (
+                    f"\n    <lastmod>{lastmod.strftime('%Y-%m-%d')}</lastmod>"
+                    if lastmod
+                    else ""
+                )
+                entries.append(
+                    f"  <url>\n"
+                    f"    <loc>{base}/cars/{car.id}</loc>{lastmod_tag}\n"
+                    f"    <changefreq>weekly</changefreq>\n"
+                    f"    <priority>0.8</priority>\n"
+                    f"  </url>"
+                )
+        except Exception:
+            db.session.rollback()
+
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "\n".join(entries)
+            + "\n</urlset>\n"
+        )
+        return Response(xml, mimetype="application/xml")
+
     # Serve compiled Vite SPA assets & catch-all fallback to index.html
     @app.route("/", defaults={"path": ""})
     @app.route("/<path:path>")
